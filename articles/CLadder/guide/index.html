@@ -1,0 +1,788 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Определяет ли текст задачи её ответ? Аудит CLadder — пояснительный отчёт</title>
+<style>
+:root{--ink:#1c1f24;--muted:#5b6370;--line:#e3e6eb;--bg:#fafbfc;--card:#fff;--blue:#2f6db5;--blue2:#dbe8f7;--green:#3f8a3a;--green2:#e3f1e1;--orange:#c46a12;--orange2:#fbead6;--red:#b3362f;--red2:#f8dedc;--violet:#6b4fa3;--violet2:#ece6f6}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;font:17px/1.6 "Segoe UI",Inter,system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--bg)}
+header.hero{background:linear-gradient(135deg,#123a66,#2f6db5);color:#fff;padding:48px 24px 40px}
+header.hero .wrap{max-width:1100px;margin:0 auto}
+header.hero h1{font-size:34px;line-height:1.2;margin:0 0 12px}
+header.hero p{font-size:19px;max-width:820px;margin:8px 0;opacity:.95}
+.badge{display:inline-block;font-size:13px;padding:3px 10px;border-radius:12px;background:rgba(255,255,255,.18);margin:0 6px 6px 0}
+nav.toc{position:sticky;top:0;z-index:10;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto;white-space:nowrap;padding:8px 16px}
+nav.toc a{display:inline-block;font-size:14px;color:var(--muted);text-decoration:none;padding:4px 10px;border-radius:14px}
+nav.toc a:hover,nav.toc a.on{background:var(--blue2);color:var(--blue)}
+main{max-width:1100px;margin:0 auto;padding:8px 24px 80px}
+section{scroll-margin-top:56px;padding:36px 0 12px;border-bottom:1px solid var(--line)}
+section>h2{font-size:28px;margin:0 0 6px}
+section>.lead{font-size:19px;color:var(--muted);margin:0 0 18px}
+h3{font-size:21px;margin:26px 0 8px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(auto-fit,minmax(320px,1fr))}
+.g3{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px}
+.card h4{margin:0 0 6px;font-size:17px}
+.card p{margin:6px 0}
+.pic{font-size:40px;line-height:1}
+.note{border-left:4px solid var(--blue);background:var(--blue2);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+.warn{border-left:4px solid var(--orange);background:var(--orange2);padding:10px 14px;border-radius:0 8px 8px 0;margin:14px 0}
+.big{font-size:44px;font-weight:800;line-height:1.1}
+.kpi{text-align:center}
+.kpi small{display:block;color:var(--muted);font-size:14px}
+.formula{font-family:"Cambria Math","Times New Roman",serif;font-size:19px;background:#fff;border:1px dashed #c9ced6;border-radius:8px;padding:10px 14px;margin:10px 0;overflow-x:auto}
+.formula i{font-style:normal}
+math{font-family:"Cambria Math","STIX Two Math","Times New Roman",serif;font-size:1.1em}
+math,math *{font-style:normal;text-transform:none!important}
+math[display=block]{margin:6px 0;overflow-x:auto;overflow-y:hidden;padding:2px 0}
+.card .formula{font-size:17px}
+pre.rec{white-space:pre-wrap;font:13px/1.45 Consolas,"Cascadia Mono",monospace;background:#f6f8fa;border:1px solid var(--line);border-radius:8px;padding:8px 10px;margin:6px 0}
+code,.mono{font-family:Consolas,"Cascadia Mono",monospace;font-size:.9em;background:#eef1f5;padding:1px 5px;border-radius:4px}
+table{border-collapse:collapse;width:100%;font-size:15px;background:#fff}
+th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-align:top}
+th{background:#f1f4f8}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+.chip{display:inline-block;font-size:12px;padding:1px 8px;border-radius:10px;font-weight:600}
+.c-agree{background:var(--green2);color:var(--green)}
+.c-contradict{background:var(--red2);color:var(--red)}
+.c-undecidable{background:var(--orange2);color:var(--orange)}
+.c-acc{background:var(--green2);color:var(--green)}
+.c-part{background:var(--violet2);color:var(--violet)}
+.c-rej{background:var(--red2);color:var(--red)}
+.c-def{background:#eceff3;color:#555}
+details{background:#fff;border:1px solid var(--line);border-radius:10px;margin:8px 0;padding:0 14px}
+details summary{cursor:pointer;font-weight:600;padding:10px 0;list-style:none}
+details summary::before{content:"▸ ";color:var(--blue)}
+details[open] summary::before{content:"▾ "}
+details>div{padding:0 0 12px}
+.gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.gbtn{background:#fff;border:2px solid var(--line);border-radius:10px;padding:6px;cursor:pointer;text-align:center;font:inherit}
+.gbtn.on{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue2)}
+.gbtn b{display:block;font-size:14px}
+.gbtn small{color:var(--muted);font-size:12px}
+.prompt{font-family:Georgia,serif;font-size:15px;background:#fffdf6;border:1px solid #eadfb8;border-radius:8px;padding:10px 12px}
+.tabs button,.filters button{font:inherit;font-size:14px;border:1px solid var(--line);background:#fff;border-radius:16px;padding:4px 12px;margin:0 6px 6px 0;cursor:pointer}
+.tabs button.on,.filters button.on{background:var(--blue);color:#fff;border-color:var(--blue)}
+.slider{display:grid;grid-template-columns:230px 1fr 90px;align-items:center;gap:10px;margin:6px 0}
+.slider input{width:100%}
+.slider output{font-variant-numeric:tabular-nums;font-weight:600}
+.answer{font-size:22px;font-weight:700}
+iframe.arch{width:100%;height:640px;border:1px solid var(--line);border-radius:12px;background:#fff}
+.src{font-size:13px;color:var(--muted)}
+.simple{background:#f0f7ee;border-left:4px solid var(--green);padding:8px 12px;border-radius:0 8px 8px 0;margin:10px 0 4px}
+.simple::before{content:"Проще: ";font-weight:700;color:var(--green)}
+.qa-search{width:100%;font:inherit;padding:8px 12px;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px}
+footer{max-width:1100px;margin:0 auto;padding:24px;color:var(--muted);font-size:14px}
+svg text{font-family:"Segoe UI",Inter,system-ui,sans-serif}
+@media (max-width:700px){.slider{grid-template-columns:1fr}header.hero h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header class="hero"><div class="wrap">
+  <span class="badge">Открытая конференция ИСП РАН · 9–11 декабря 2026</span><span class="badge">Секция «Управление данными и информационные системы»</span><span class="badge">Этап проекта CauGRAG</span>
+  <h1>Определяет ли текст задачи её эталонный ответ?<br>Аудит CLadder точным пересчётом</h1>
+  <p>Пояснительный отчёт к статье: постановка, реализация, результаты и место работы в проекте CauGRAG.</p>
+  <p style="font-size:15px;opacity:.8">Статья: Труды ИСП РАН, 2026, т. 38. Код и данные: github.com/MYGEORGI/cladder-audit, релиз v1.1.</p>
+</div></header>
+
+<nav class="toc" id="toc">
+  <a href="#s-main">Главное</a><a href="#s-caugrag">CauGRAG</a><a href="#s-frame">Идея и математика</a><a href="#s-abc">Азбука</a><a href="#s-cladder">CLadder</a><a href="#s-task">Постановка</a><a href="#s-method">Метод</a><a href="#s-548">Задача 548</a><a href="#s-results">Результаты</a><a href="#s-novelty">Новизна</a><a href="#s-db">Целостность данных</a><a href="#s-heirs">Наследники</a><a href="#s-qa">29 вопросов</a><a href="#s-apps">Применения</a><a href="#s-gloss">Глоссарий</a><a href="#s-limits">Ограничения</a>
+</nav>
+
+<main>
+
+<!-- ============ 1. Главное ============ -->
+<section id="s-main">
+<h2>Главное в одном экране</h2>
+<p class="lead">Авторы CLadder обещают: ответ на каждый вопрос однозначно следует из условия. Мы проверили это на всех 10 112 задачах. В 459–532 задачах текст не определяет ответ. С учётом округления метка противоречит тексту всего в 26 задачах. Неопределённость в основном создаёт округление: истинное значение лежит у самой границы между «да» и «нет», а проценты в тексте округлены.</p>
+<div class="grid g3">
+  <div class="card kpi"><div class="big">10 112</div><small>задач CLadder v1.5 проверено, все 10 типов вопросов</small></div>
+  <div class="card kpi"><div class="big" style="color:var(--red)">26</div><small>меток устойчиво противоречат тексту (0,26 %)</small></div>
+  <div class="card kpi"><div class="big" style="color:var(--orange)">459–532</div><small>задач, где текст не определяет ответ (4,54–5,26 %)</small></div>
+  <div class="card kpi"><div class="big" style="color:var(--green)">420</div><small>из них доказаны «сертификатом»: две сети на одном графе, обе совместимы с текстом, дают разные ответы</small></div>
+  <div class="card kpi"><div class="big">98,61 %</div><small>ожидаемая точность решателя, который считает буквально по тексту (−1,39 п.)</small></div>
+  <div class="card kpi"><div class="big">3,8–14,0</div><small>пункта: настолько три модели хуже на нерешаемых по тексту задачах; по решаемым задачам порядок моделей тот же</small></div>
+</div>
+<div class="note"><b>Зачем это нужно.</b> Бенчмарк — измерительный прибор. Если на линейке сбиты деления, сравнение моделей искажается. Синтетический набор легко счесть надёжным: задачи порождает программа, и ошибок невнимательности у неё нет. Мы показали, что и такую «линейку» нужно поверять, и сделали это точным пересчётом.</div>
+</section>
+
+<!-- ============ 2. CauGRAG ============ -->
+<section id="s-caugrag">
+<h2>Зачем эта работа проекту CauGRAG</h2>
+<p class="lead">Статья — промежуточный этап большого проекта. Для проекта у неё прикладная задача: проверить линейку, которой CauGRAG меряет свои эксперименты.</p>
+
+<div class="grid g2">
+<div class="card">
+<h4>Цель CauGRAG сегодня</h4>
+<p>Проверить на эксперименте, помогает ли отвечать на причинные вопросы каузальный KG-RAG — извлечённый из текстов граф знаний с типизированными причинными связями:</p>
+<ul>
+<li>точнее, чем обычный поиск по текстам (текстовый RAG);</li>
+<li>с прослеживаемым обоснованием — цепочкой «фрагмент текста → утверждение → ребро → путь → ответ»;</li>
+<li>и с честным отказом, когда ответ из имеющихся данных не следует.</li>
+</ul>
+<p>Мерить это нужно не только итоговой точностью, но и по этапам: извлечение, граф, поиск, вывод, ответ. Метрики для этих этапов задаёт рамка <b>CaLM-KGRAG</b> (рукопись v6.2): качество структуры графа, верность причинного поиска, выполнимость причинного вывода. Рамка сама не утверждает, что граф лучше текста: это гипотеза, которую проверяет стенд CauGRAG.</p>
+<p class="src">Опора: рукопись CaLM-KGRAG v6.2, аннотация и постановка задачи; таблица плеч в спецификации 022 (C1 — поиск отрывков, C2a — KG-RAG без каузальной типизации, C3 — типизированный каузальный KG-RAG).</p>
+</div>
+<div class="card">
+<h4>Утилитарная задача статьи</h4>
+<p>Чтобы сравнивать плечи CauGRAG (варианты системы в эксперименте: C1, C2a, C3), нужны задачи, у которых известно не только «правильное да/нет», но и <b>статус</b>: следует ли ответ из условия вообще. Иначе не понять, прав ли отказ модели или это ошибка.</p>
+<p>Поэтому в CauGRAG есть точный решатель (<code>caugrag/e0</code>). Он пересчитывает каждую задачу CLadder в точных дробях и присваивает статус: <i>точка</i> (значение формулы определено), <i>зависит от допущений</i>, <i>не определено</i>. По этим статусам собирают пулы заданий для экспериментов E0 (10 112 задач CLadder и 3 100 задач CaLM Lite) и E1-a (881 задача).</p>
+<p><b>Статья — независимая поверка этой линейки.</b> Она проверяет, можно ли доверять эталонам CLadder и где именно нельзя. Её вердикты и флаги (например, <code>diamondcut</code>, A-POS) входят в пул как пометки.</p>
+</div>
+</div>
+
+<div class="grid g2">
+<div class="card"><h4>Плечи эксперимента: C∅, C0, C1, C2a, C3</h4><p>Плечо — вариант системы. Всем плечам задают один и тот же вопрос. Плечи отличаются только тем, что модель получает вместе с вопросом:</p>
+<table><tr><th>Плечо</th><th>Что получает модель</th></tr>
+<tr><td><code>C∅</code></td><td>только вопрос, без условий и документов</td></tr>
+<tr><td><code>C0</code></td><td>закрытый промпт задачи: все условия в тексте, как в CLadder</td></tr>
+<tr><td><code>C1</code></td><td>корпус документов и поиск отрывков (обычный текстовый RAG)</td></tr>
+<tr><td><code>C2a</code></td><td>KG-RAG без каузальной типизации: найденные триплеты графа знаний вместе с текстом</td></tr>
+<tr><td><code>C3</code></td><td>типизированный каузальный KG-RAG: рёбра графа несут направление, полярность и область действия</td></tr></table>
+<p>Главные сравнения — C3 − C1 и C3 − C2a: даёт ли причинная типизация что-то сверх текста и сверх обычного графа.</p>
+<p class="simple">Пять способов задать один и тот же вопрос: только сам вопрос; с условием задачи; со стопкой найденных страниц; с картой связей; с картой причин, где у каждой стрелки указаны направление, знак и область действия.</p>
+<p class="src">Опора: спецификация 022 (таблица плеч §3.1), предрегистрация GATE-PILOT (первичные сравнения).</p></div>
+<div class="card"><h4>CaLM Lite: в статье и в CauGRAG</h4><p><b>В статье</b> CaLM Lite не используется. Статья упоминает платформу CaLM только как набор, в который вошли 1 476 корреляционных и 168 explaining-away вопросов из варианта aggregate набора CLadder [9]. В проверенной версии v1.5 таких вопросов 1 422 и 158; общих задач у CaLM и v1.5 всего 204 и 22, остальные аудит не проверял. Значит, дефекты CLadder могли перейти и туда (раздел «Наследники»).</p><p><b>В CauGRAG</b> CaLM Lite — второй источник заданий. Пул E0 — 13 212 заданий: 10 112 из CLadder v1.5 и 3 100 собственных заданий CaLM Lite (английская версия) с эталоном, посчитанным по структурной причинной модели (SCM). 500 копий CLadder внутри CaLM Lite и 1 000 текстовых заданий без SCM в пул не вошли.</p>
+<p class="simple">CaLM Lite — соседний задачник. Статья его только упоминает, а CauGRAG берёт из него ещё 3 100 задач, ответ которых посчитан по модели мира.</p>
+<p class="src">Опора: ADR 0083 (состав пула E0), статья §2.</p></div>
+</div>
+
+<h3>Как устроен проект и где в нём аудит</h3>
+<iframe class="arch" src="archify/architecture-caugrag-20261206-232315/caugrag-place.html" title="Место аудита в проекте CauGRAG" loading="lazy"></iframe>
+
+<h3>Где проект сейчас</h3>
+<div class="grid g3">
+<div class="card"><h4>E0 (21.11.2026)</h4><p>Каузальное плечо C3 не отличилось от поиска по тексту C1 (разность −0,0006) и уступило KG-RAG без типизации C2a (−0,0755). Отставание почти целиком объясняется тем, как часто плечо отвечает, а не отказывается; точность самих ответов почти одинакова.</p></div>
+<div class="card"><h4>E1-a (01.12.2026)</h4><p>Подтверждающий прогон: обе проверяемые гипотезы не отвергнуты (p = 0,057 и 0,9985; формулировки — в report.md §130). Отставание C3 из E0 не воспроизвелось.</p></div>
+<div class="card"><h4>Что это значит</h4><p>Преимущество каузального графа пока не показано. Этот отрицательный результат получен в основном на задачах CLadder (в E0 — 470 из 565), эталоны которых проверяет эта статья. Следующие шаги — эксперименты E1 и EX2–EX9.</p></div>
+</div>
+<p class="src">Опора: report.md §130 и раздел о прогоне E0; ADR 0083 (состав пула E0), ADR 0127 (EX2–EX9 отложены).</p>
+</section>
+
+<!-- ============ 2a. Идея и математика ============ -->
+<section id="s-frame">
+<h2>Постановка в целом: идея каузального GraphRAG и математика аудита</h2>
+<p class="lead">Чем каузальный GraphRAG отличается от привычных подходов, на какой математике стоит статья и как в общем виде граф превращается в брус округления (брус — многомерный отрезок, гиперпрямоугольник).</p>
+<div class="grid g3">
+<div class="card"><h4>Генеральная идея CaLM-KGRAG</h4>
+<p><b>Короткая формулировка.</b> На запрос в графе должен «загораться» не похожий по теме, а <b>причинно достаточный путь</b>. По этому пути запрошенный эффект можно вычислить, и каждое его звено подкреплено фрагментом текста.</p>
+<p><b>Развёрнуто.</b> Обычный RAG и GraphRAG находят то, что близко к вопросу по теме: отрывки, сущности, сообщества, пути. Каузальный KG-RAG требует большего. Поиск должен сохранить направленные механизмы, конфаундеры (общие причины), вмешательства и контрфактические допущения (рукопись v6.2, строка 15). Найденный подграф должен быть достаточен для причинной операции из запроса (строка 96; перечень требований — строка 37): для вмешательства нужен набор для поправки, для механизма — направленный путь, для контрфакта — структурная модель и фактический контекст. Длина пути не заменяет ступень Перла (строка 88). Ответ прослеживается по цепочке «фрагмент → утверждение → ребро → путь → ответ» (строка 25). Если такого подграфа нет или эффект по нему не идентифицируется, правильное поведение — отказ.</p>
+<p><b>Отличие от классического причинного вывода.</b> У Перла граф и данные даны, исследователь считает эффект. Здесь граф сначала извлекают из текстов, потом в нём ищут нужный подграф. Поэтому ошибиться можно на каждой стадии (строка 21): экстрактор переворачивает направление связи, построитель графа склеивает разные события в одно, поиск теряет конфаундер, генератор угадывает ответ без опоры.</p>
+<p><b>Чего рукопись не утверждает.</b> Вклад рукописи — каузальная типизация аппарата оценки, а не новая парадигма (строка 25). Что такой граф отвечает лучше текста — гипотеза, её проверяет CauGRAG.</p>
+<p class="simple">Обычный поиск приносит всё, где упомянуты «курение» и «рак». Каузальный приносит цепочку «курение → смолы → рак» и проверяет, хватает ли её, чтобы ответить на вопрос «что будет, если бросить курить».</p></div>
+<div class="card"><h4>Математика статьи в одном абзаце</h4>
+<p>По математической сути статья решает задачу о <b>знаке рациональной функции на многомерном прямоугольнике</b>. Ответ CLadder — знак величины <i>f</i> − <i>t</i>. Здесь <i>f</i> — эстиманд из методологической рамки Перла (back-door, front-door, отношение Вальда, натуральные эффекты, ETT), выраженный через указанные вероятности. Округление превращает каждую вероятность в отрезок, а их набор — в брус округления. Задача решаема по тексту, если знак одинаков на всём брусе.</p>
+<p><b>Инструменты статьи:</b></p><ul>
+<li>точная рациональная арифметика (поле дробей ℚ);</li>
+<li>интервальный анализ с теоремой о вершинах (монотонность дробно-линейных функций);</li>
+<li>критерии идентификации Перла (do-исчисление; сверка с y0);</li>
+<li>численная оптимизация для поиска свидетелей и их проверка в точных дробях;</li>
+<li>95 % интервалы Уилсона для точности моделей.</li></ul>
+<p><b>Чего в статье нет.</b> Процедура Holm и кластерный критерий McNemar по Durkalski и др. относятся не к статье, а к экспериментам CauGRAG. Статья не проверяет гипотез о превосходстве. Эти методы заявлены в другом тексте — рукописи метода CaLM-KGRAG v6.2: пошаговая процедура Holm, кластерный McNemar по Durkalski и др., кластерный бутстреп. Интервалы Уилсона в статье есть: 95 %-е интервалы в табл. 5. В эксперименте E1-a итог по двум гипотезам подводился по Holm (H = 2, α = 0,05), кластерами служили истории задач (report.md §130).</p>
+<p class="simple">Вся математика статьи по сути школьная: дроби, проценты и знак разности. Трудность в том, что чисел много и все они округлены. Поэтому нужны точные дроби, перебор углов и теория Перла: она говорит, какую формулу считать.</p></div>
+<div class="card"><h4>Брус округления — главный результат?</h4>
+<p>Нет. Брус округления — главный <b>инструмент</b> (пункт новизны 2). Сама идея — давний приём интервального анализа. Новое в том, что формулу эстиманда точно посчитали на всём брусе округления и дополнили это поиском двух сетей на одном графе с разными ответами.</p>
+<p><b>Результат</b> — то, что этот инструмент показал:</p><ul>
+<li>текст не определяет ответ не меньше чем в 459 и не больше чем в 532 задачах;</li>
+<li>для 420 из них на графе задачи найдены две сети (два допустимых набора чисел) с разными ответами;</li>
+<li>противоречий с расчётом генератора всего 26; основные дефекты — в тексте: округление у порога, пропущенная вероятность в ETT, 81 задача с противоречивыми уравнениями, 482 задачи, где одна фраза обозначает оба значения переменной.</li></ul>
+<p class="simple">Брус округления — это способ поверки, а не находка. Находка — то, что поверка показала.</p></div>
+</div>
+
+<h3>Граф → брус округления: общее выражение для любого числа рёбер</h3>
+<div class="card">
+<p>Пусть причинный граф <i>G</i> = (<i>V</i>, <i>E</i>) — байесовская сеть с двоичными переменными (как в CLadder), <i>d<sub>v</sub></i> — число родителей вершины <i>v</i>.</p>
+<p><b>Шаг 1. Граф → пространство параметров.</b> У каждой вершины по одной вероятности на каждое сочетание значений родителей: θ<sub><i>v</i></sub>(1 | <i>x</i><sub>pa(<i>v</i>)</sub>). Все параметры вместе — куб Θ<sub><i>G</i></sub> = [0; 1]<sup><i>m</i></sup>, где</p>
+<math display="block"><mi>m</mi><mo>=</mo><munder><mo>∑</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><msup><mn>2</mn><msub><mi>d</mi><mi>v</mi></msub></msup><mo>,</mo><mspace width="1em"/><mrow><mo stretchy="false">|</mo><mi>V</mi><mo stretchy="false">|</mo></mrow><mo>+</mo><mrow><mo stretchy="false">|</mo><mi>E</mi><mo stretchy="false">|</mo></mrow><mo>≤</mo><mi>m</mi><mo>≤</mo><mrow><mo stretchy="false">|</mo><mi>V</mi><mo stretchy="false">|</mo></mrow><mo>·</mo><msup><mn>2</mn><msub><mi>d</mi><mi>max</mi></msub></msup></math>
+<p>Левое неравенство верно потому, что 2<sup><i>d</i></sup> ≥ <i>d</i> + 1, а сумма <i>d<sub>v</sub></i> равна |<i>E</i>|. Если у переменной <i>r<sub>v</sub></i> значений:</p>
+<math display="block"><mi>m</mi><mo>=</mo><munder><mo>∑</mo><mi>v</mi></munder><mrow><mo stretchy="false">(</mo><msub><mi>r</mi><mi>v</mi></msub><mo>−</mo><mn>1</mn><mo stretchy="false">)</mo></mrow><mo>·</mo><munder><mo>∏</mo><mrow><mi>u</mi><mo>∈</mo><mrow><mi>pa</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></mrow></munder><msub><mi>r</mi><mi>u</mi></msub></math>
+<p>Пример: у ромба <code>diamond</code> (X → V2, X → V3, V2 → Y, V3 → Y) <i>m</i> = 1 + 2 + 2 + 4 = 9. Ровно столько параметров у каждой сети-свидетеля задачи 548 в <code>single_model.json</code>.</p>
+<p><b>Шаг 2. Параметры → распределение.</b> Совместная вероятность — произведение по вершинам. По каждому параметру оно линейно (полилинейно в целом):</p>
+<math display="block"><msub><mi>P</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∏</mo><mrow><mi>v</mi><mo>∈</mo><mi>V</mi></mrow></munder><msub><mi>θ</mi><mrow><msub><mi>x</mi><mi>v</mi></msub><mo stretchy="false">|</mo><msub><mi>x</mi><mrow><mi>pa</mi><mo stretchy="false">(</mo><mi>v</mi><mo stretchy="false">)</mo></mrow></msub></mrow></msub></math>
+<p><b>Шаг 3. Распределение → указанные числа.</b> Текст указывает <i>k</i> вероятностей: маргинальные, совместные, условные. Каждая — сумма <i>P</i><sub>θ</sub> по множеству исходов <i>A<sub>i</sub></i> или отношение двух таких сумм:</p>
+<math display="block"><msub><mi>q</mi><mi>i</mi></msub><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">)</mo><mo>=</mo><munder><mo>∑</mo><mrow><mi>x</mi><mo>∈</mo><msub><mi>A</mi><mi>i</mi></msub></mrow></munder><msub><mi>P</mi><mi>θ</mi></msub><mo stretchy="false">(</mo><mi>x</mi><mo stretchy="false">)</mo><mspace width="0.4em"/><mtext>или отношение двух таких сумм;</mtext><mspace width="0.4em"/><mspace width="1em"/><mi>q</mi><mo>:</mo><msub><mi>Θ</mi><mi>G</mi></msub><mo>→</mo><msup><mrow><mo stretchy="false">[</mo><mn>0</mn><mo>;</mo><mn>1</mn><mo stretchy="false">]</mo></mrow><mi>k</mi></msup></math>
+<p><b>Шаг 4. Текст → брус округления.</b> Каждое указанное число <i>p̂<sub>i</sub></i> округлено до <i>d</i> знаков после запятой (у целых процентов <i>d</i> = 2, отсюда <i>h</i> = 0,005):</p>
+<math display="block"><mi>B</mi><mo>=</mo><munderover><mo>∏</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover><mrow><mo stretchy="false">[</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>−</mo><mi>h</mi><mo>;</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>+</mo><mi>h</mi><mo stretchy="false">]</mo></mrow><mo>,</mo><mspace width="1em"/><mi>h</mi><mo>=</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>·</mo><msup><mn>10</mn><mrow><mo>−</mo><mi>d</mi></mrow></msup></math>
+<p><b>Шаг 5. Два множества.</b> Точное множество моделей, согласных с текстом, — прообраз бруса округления в пространстве параметров. Рецепт <i>F</i> выражает эстиманд <i>f</i> = <i>F</i>∘<i>q</i> через указанные числа. Аудит считает диапазон <i>F</i> на всём брусе округления; он шире, потому что брус не знает связей между числами:</p>
+<math display="block"><mi>Θ</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo><mo>=</mo><msup><mi>q</mi><mrow><mo>−</mo><mn>1</mn></mrow></msup><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">{</mo><mi>θ</mi><mo>∈</mo><msub><mi>Θ</mi><mi>G</mi></msub><mo>:</mo><mi>q</mi><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">)</mo><mo>∈</mo><mi>B</mi><mo stretchy="false">}</mo></math>
+<math display="block"><mi>f</mi><mo stretchy="false">(</mo><mi>Θ</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo><mo stretchy="false">)</mo><mo>⊆</mo><mi>F</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo><mo>=</mo><mo stretchy="false">[</mo><msub><mi>F</mi><mi>min</mi></msub><mo>;</mo><msub><mi>F</mi><mi>max</mi></msub><mo stretchy="false">]</mo></math>
+<math display="block"><mtext>текст определяет ответ</mtext><mspace width="1em"/><mo>⇔</mo><mspace width="1em"/><mo stretchy="false">[</mo><mi>f</mi><mo stretchy="false">(</mo><mi>θ</mi><mo stretchy="false">)</mo><mo>&gt;</mo><mi>t</mi><mo stretchy="false">]</mo><mspace width="0.4em"/><mtext>одинаков для всех</mtext><mspace width="0.4em"/><mi>θ</mi><mo>∈</mo><mi>Θ</mi><mo stretchy="false">(</mo><mi>B</mi><mo stretchy="false">)</mo></math>
+<p>Отсюда и вилка результата. 532 — задачи, где отрезок [<i>F</i><sub>min</sub>; <i>F</i><sub>max</sub>] накрывает порог: это верхняя граница. 459 — задачи, где доказано, что текст не определяет ответ: 420 сертификатов «две параметризации <i>θ</i>, <i>θ</i>′ ∈ Θ(<i>B</i>) одного графа с разными ответами», 30 без нужной вероятности и 9 с нулевым знаменателем. Это нижняя граница.</p>
+<p><b>Шаг 6. Теорема о вершинах.</b> Если <i>F</i> монотонна по каждой координате на <i>B</i>, её экстремумы лежат в вершинах. Хватает перебора 2<sup><i>k</i></sup> точек:</p>
+<math display="block"><msub><mi>F</mi><mi>min</mi></msub><mo>=</mo><munder><mi>min</mi><mrow><mi>s</mi><mo>∈</mo><msup><mrow><mo stretchy="false">{</mo><mo>−</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><mi>k</mi></msup></mrow></munder><mi>F</mi><mo stretchy="false">(</mo><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>+</mo><mi>h</mi><mi>s</mi><mo stretchy="false">)</mo><mo>,</mo><mspace width="1em"/><msub><mi>F</mi><mi>max</mi></msub><mo>=</mo><munder><mi>max</mi><mrow><mi>s</mi><mo>∈</mo><msup><mrow><mo stretchy="false">{</mo><mo>−</mo><mn>1</mn><mo>,</mo><mn>1</mn><mo stretchy="false">}</mo></mrow><mi>k</mi></msup></mrow></munder><mi>F</mi><mo stretchy="false">(</mo><mover accent="true"><mi>p</mi><mo>^</mo></mover><mo>+</mo><mi>h</mi><mi>s</mi><mo stretchy="false">)</mo></math>
+<p>Достаточный признак: <i>F</i> дробно-линейна по каждой координате, <i>F</i> = (<i>a p</i> + <i>b</i>)/(<i>c p</i> + <i>d</i>) с ненулевым на <i>B</i> знаменателем. Её производная (<i>ad</i> − <i>bc</i>)/(<i>cp</i> + <i>d</i>)² не меняет знак. Перебор дёшев: вершин 2<sup><i>k</i></sup> по числу указанных вероятностей (<i>k</i> ≤ 9 в CLadder), а не по размерности <i>m</i>.</p>
+<p><b>Проверка на задаче 548.</b> <i>p</i> = <i>P</i>(<i>X</i>=1), <i>a</i> = <i>P</i>(<i>X</i>=0, <i>Y</i>=1), <i>b</i> = <i>P</i>(<i>X</i>=1, <i>Y</i>=1):</p>
+<math display="block"><mi>F</mi><mo stretchy="false">(</mo><mi>p</mi><mo>,</mo><mi>a</mi><mo>,</mo><mi>b</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mi>b</mi><mi>p</mi></mfrac><mo>−</mo><mfrac><mi>a</mi><mrow><mn>1</mn><mo>−</mo><mi>p</mi></mrow></mfrac></math>
+<math display="block"><mfrac><mrow><mo>∂</mo><mi>F</mi></mrow><mrow><mo>∂</mo><mi>p</mi></mrow></mfrac><mo>=</mo><mo>−</mo><mfrac><mi>b</mi><msup><mi>p</mi><mn>2</mn></msup></mfrac><mo>−</mo><mfrac><mi>a</mi><msup><mrow><mo stretchy="false">(</mo><mn>1</mn><mo>−</mo><mi>p</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mfrac><mo>&lt;</mo><mn>0</mn><mo>,</mo><mspace width="1em"/><mfrac><mrow><mo>∂</mo><mi>F</mi></mrow><mrow><mo>∂</mo><mi>a</mi></mrow></mfrac><mo>=</mo><mo>−</mo><mfrac><mn>1</mn><mrow><mn>1</mn><mo>−</mo><mi>p</mi></mrow></mfrac><mo>&lt;</mo><mn>0</mn><mo>,</mo><mspace width="1em"/><mfrac><mrow><mo>∂</mo><mi>F</mi></mrow><mrow><mo>∂</mo><mi>b</mi></mrow></mfrac><mo>=</mo><mfrac><mn>1</mn><mi>p</mi></mfrac><mo>&gt;</mo><mn>0</mn></math>
+<p>Знаки производных постоянны. Минимум — в вершине (<i>p</i> + <i>h</i>, <i>a</i> + <i>h</i>, <i>b</i> − <i>h</i>) = (0,485; 0,265; 0,225): Δ = −0,0506. Максимум — в вершине (0,475; 0,255; 0,235): Δ = +0,0090. Две сети-свидетеля из артефакта лежат в <i>Θ</i>(<i>B</i>) и дают те же значения с точностью до четырёх знаков. Скрипт пересчитал это в точных дробях.</p>
+<p class="src">Шаги 1–3 — стандартная параметризация байесовской сети; шаги 4–6 — §4.3 и §5.1 статьи. Проверка 548 — отдельный скрипт в точных дробях по <code>single_model.json</code> (выход: −0,0506 и +0,0090).</p>
+<p class="simple">Граф говорит, сколько у мира регуляторов: чисел, которые его задают (у ромба 9). Текст называет лишь несколько величин, посчитанных из этих чисел, да ещё и округлённых. Все миры, подходящие под текст, — тень бруса округления в пространстве регуляторов. Решатель сначала смотрит на брус округления целиком: это быстро, но с запасом. Потом он ищет в тени два мира с разными ответами: это медленно, зато без запаса.</p>
+</div>
+<p class="note">Это общее выражение для двоичных переменных и рецептов CLadder. Для формул, которые не монотонны по какой-то координате, перебора вершин мало: нужен поиск экстремума внутри бруса округления. В CLadder такой случай один (знаменатель отношения Вальда может обнулиться внутри бруса округления), и он считается нерешаемым.</p>
+</section>
+
+<!-- ============ 3. Азбука ============ -->
+<section id="s-abc">
+<h2>Азбука: шесть понятий, без которых дальше трудно</h2>
+<p class="lead">Каждое понятие — картинка и две-три фразы. Формула ETT взята из статьи (§4.2); остальные — стандартные формулы, которые статья называет по имени: back-door, front-door, отношение Вальда.</p>
+<div class="grid g3">
+<div class="card"><div class="pic">🪜</div><h4>Лестница Перла</h4><p>Три вида вопросов о причинах.</p><p><b>1. Ассоциация:</b> что мы видим вместе? У пьющих лекарство выздоровление чаще.</p><p><b>2. Вмешательство:</b> что будет, если сделать? Если дать лекарство всем, станет ли выздоровление чаще?</p><p><b>3. Контрфакт:</b> что было бы, если бы? Выздоровел бы этот человек без лекарства?</p></div>
+<div class="card"><div class="pic">🕸️</div><h4>Граф причин</h4><p>Стрелка X → Y значит «X прямо влияет на Y». В задачах CLadder граф <b>дан</b> в условии. Мы не ищем причины по данным, а проверяем вывод по известной схеме.</p>
+<svg viewBox="0 0 300 70" width="100%" height="70"><defs><marker id="ar0" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L10,5L0,10z" fill="#2f6db5"/></marker></defs><ellipse cx="55" cy="35" rx="52" ry="22" fill="#dbe8f7" stroke="#2f6db5" stroke-width="2"/><text x="55" y="40" text-anchor="middle" font-size="14">лекарство</text><ellipse cx="240" cy="35" rx="56" ry="22" fill="#dbe8f7" stroke="#2f6db5" stroke-width="2"/><text x="240" y="40" text-anchor="middle" font-size="14">выздоровление</text><line x1="108" y1="35" x2="182" y2="35" stroke="#2f6db5" stroke-width="2.5" marker-end="url(#ar0)"/></svg></div>
+<div class="card"><div class="pic">✋</div><h4>Оператор do</h4><p><i>P</i>(<i>Y</i> | do(<i>X</i>=1)) — вероятность исхода, если <b>заставить</b> X равняться 1, а не просто увидеть X = 1. Разница между «увидеть» и «сделать» — суть второй ступени.</p><div class="formula"><math display="block"><mi>ATE</mi><mo>=</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><mi>do</mi><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow><mo>−</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><mi>do</mi><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow><mo stretchy="false">)</mo></mrow></math></div></div>
+<div class="card"><div class="pic">🌐</div><h4>Замкнутый мир</h4><p>Промпты CLadder начинаются так: «Imagine a self-contained, hypothetical world with only the following conditions…» — «представьте мир, где верно только перечисленное». Значит, это задача из задачника: всё нужное дано, и ответ обязан следовать из условия.</p></div>
+<div class="card"><div class="pic">📏</div><h4>Эталон как прибор</h4><p>Эталонная метка (gold answer) — ответ, с которым сравнивают модель. Из сравнений складывается точность, из точности — рейтинги. В наборах, размеченных людьми, ошибочно в среднем не меньше 3,3 % тестовых меток, а если метки исправить, рейтинг моделей меняется [4].</p></div>
+<div class="card"><div class="pic">⚖️</div><h4>Два прочтения чисел</h4><p>Вероятности указаны в целых процентах, а метку генератор считал по точным значениям.</p><p><b>E (буквально):</b> «48 %» — ровно 0,48.<br><b>R (с округлением):</b> «48 %» — любое число от 0,475 до 0,485.</p><p>Аналогия: весы показывают целые граммы, а спрашивают, тяжелее ли посылка 48 г хотя бы на полграмма.</p></div>
+</div>
+
+<h3>Что именно спрашивают в CLadder: эстиманды и формулы</h3>
+<p>Эстиманд — формула, которая переводит вопрос в число. Ответ «да/нет» получается сравнением числа с порогом: 1/2 для вопросов о вероятности, 0 для разностей.</p>
+<div class="card" style="margin-bottom:14px"><h4>Как из текста получается эстиманд: задача 548 по шагам</h4><ol>
+<li><b>Вопрос задаёт тип.</b> «Is the chance of wet ground smaller <i>when observing</i> rainy season?» — «когда наблюдаем», значит, ступень 1, корреляция. «If we <i>intervene</i>…» дало бы ATE, «had it been…» — контрфакт. Слово «smaller» задаёт направление: ответ «да», если разность меньше нуля.</li>
+<li><b>Фразы графа задают рёбра.</b> «Season has a direct effect on sprinkler and weather…» даёт X → V3, X → V2, V2 → Y, V3 → Y, то есть граф <code>diamond</code>.</li>
+<li><b>Тип и граф выбирают рецепт</b> — одну из 14 формул. Для корреляции это <i>P</i>(<i>Y</i> | <i>X</i>) в виде разности двух условных вероятностей (поле <code>formal_form</code>: <code>P(Y | X)</code>).</li>
+<li><b>Фразы с процентами дают посылки:</b> <i>P</i>(<i>X</i>=1) = 0,48, <i>P</i>(<i>X</i>=0, <i>Y</i>=1) = 0,26, <i>P</i>(<i>X</i>=1, <i>Y</i>=1) = 0,23.</li>
+<li><b>Подстановка:</b> Δ = 0,23/0,48 − 0,26/0,52 = −0,0208.</li></ol>
+<p>В аудите тип и граф берутся из структурных полей записи (<code>query_type</code>, <code>graph_id</code>, <code>formal_form</code>), а затем сверка проверяет, что текст говорит то же самое. Из текста по шаблонам генератора берутся только полярность вопроса («больше» или «меньше») и то, чего нет в структурных полях (§4.1 статьи).</p>
+<p class="simple">Слова вопроса подсказывают тип: «когда наблюдаем» — просто смотрим, «если заставить» — вмешательство, «если бы было иначе» — контрфакт. Тип вместе со схемой стрелок выбирает одну формулу из 14. Числа из текста подставляются в неё.</p></div>
+<div class="grid">
+<div class="card"><h4>Корреляция (ступень 1)</h4><div class="formula"><math display="block"><mi>Δ</mi><mo>=</mo><mfrac><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo>,</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow></mfrac><mo>−</mo><mfrac><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo>,</mo><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mfrac></math></div><p>Чаще ли исход при X = 1, чем при X = 0? Деление на вероятность усиливает ошибку округления. Поэтому корреляция — самый уязвимый тип.</p></div>
+<div class="card"><h4>ATE: средний эффект (ступень 2)</h4><div class="formula"><math display="block"><mi>ATE</mi><mo>=</mo><munder><mo>∑</mo><mi>v</mi></munder><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><msub><mi>V</mi><mn>1</mn></msub><mo>=</mo><mi>v</mi></mrow><mo stretchy="false">)</mo></mrow><mo>·</mo><mo stretchy="false">[</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><msub><mi>V</mi><mn>1</mn></msub><mo>=</mo><mi>v</mi></mrow><mo>,</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>−</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><msub><mi>V</mi><mn>1</mn></msub><mo>=</mo><mi>v</mi></mrow><mo>,</mo><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow><mo stretchy="false">]</mo></math></div><p>Поправка на общую причину V<sub>1</sub> (back-door). Это классическая формула идентификации.</p></div>
+<div class="card"><h4>ETT: эффект на получивших воздействие (ступень 3)</h4><div class="formula"><math display="block"><mi>ETT</mi><mo>=</mo><munder><mo>∑</mo><mi>v</mi></munder><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><msub><mi>V</mi><mn>1</mn></msub><mo>=</mo><mi>v</mi></mrow><mo stretchy="false">|</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>·</mo><mo stretchy="false">[</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><msub><mi>V</mi><mn>1</mn></msub><mo>=</mo><mi>v</mi></mrow><mo>,</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>−</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><msub><mi>V</mi><mn>1</mn></msub><mo>=</mo><mi>v</mi></mrow><mo>,</mo><mrow><mi>X</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow><mo stretchy="false">]</mo></math></div><p>То же, но с весами по тем, кто воздействие получил. Для весов нужна <i>P</i>(<i>V</i><sub>1</sub> | <i>X</i>=1). Этого веса нет в промптах на графе <code>confounding</code> (см. результаты).</p></div>
+<div class="card"><h4>NDE и NIE: прямой и косвенный эффекты (ступень 3)</h4><p>Сколько влияния X на Y идёт напрямую, а сколько — через посредника V<sub>2</sub>. Вопрос CLadder: «если не считать путь через посредника, влияет ли X на Y?» Ещё есть «объяснение другой причиной» (explaining away) — тоже числовой вопрос. А детерминированные контрфакты, выбор набора для поправки и смещение коллайдера решаются по графу или по уравнениям, без чисел.</p></div>
+</div>
+</section>
+
+<!-- ============ 4. CLadder ============ -->
+<section id="s-cladder">
+<h2>Что такое CLadder</h2>
+<p class="lead">Синтетический бенчмарк NeurIPS 2023: 10 112 вопросов «да/нет» по трём ступеням лестницы Перла. Он перенёс формальный причинный вывод в оценку языковых моделей.</p>
+<div class="grid g2">
+<div class="card"><h4>Как порождается задача</h4><ol><li>Берётся маленькая причинная байесовская сеть: 3–4 двоичные переменные, один из 10 графов.</li><li>Задаются параметры, генератор считает ответ по точным (неокруглённым) значениям.</li><li>Шаблон истории превращает граф и числа в текст: «сезон влияет на поливалку и погоду…»</li><li>Вероятности в тексте <b>округляются до целых процентов</b>.</li></ol><p>Истории бывают правдоподобные («курение повышает риск рака»), бессмысленные (переменные <i>zuph</i>, <i>rixq</i>) и антиправдоподобные. Последние отделяют вывод от знания мира: если модель действительно выводит ответ, а не вспоминает, её точность на них не должна падать.</p></div>
+<div class="card"><h4>Почему CLadder важен</h4><ul><li>Модели сравнивают по нему с точностью до долей процента: GPT-4 — 62,03 %, с цепочкой рассуждений CausalCoT — 70,40 % [3].</li><li>Qwen3-32B — 84,16 %, DeepSeek-R1-Distill-Qwen-32B — 78,03 %, дебаты двух агентов — 89,41 % [5].</li><li>Трое аспирантов на 100 случайных вопросах — 94,8 % [6].</li><li>Платформа CaLM включила 1 476 корреляционных и 168 explaining-away вопросов из варианта aggregate набора CLadder [9]. В проверенной версии v1.5 таких вопросов 1 422 и 158; общих задач у CaLM и v1.5 всего 204 и 22, остальные аудит не проверял.</li></ul><p class="src">Числа взяты из статьи (§1, §2).</p></div>
+</div>
+
+<h3>Как выглядит одна запись: три представления (задача 548)</h3>
+<div class="grid g3">
+<div class="card"><h4>1. Метаданные генератора</h4><p>Структурные поля записи:</p><pre class="rec">graph_id:    diamond
+story_id:    floor_wet
+query_type:  correlation
+rung:        1
+formal_form: P(Y | X)</pre><p>Файл истории <code>floor_wet.yml</code> из репозитория генератора (фрагмент):</p><pre class="rec">Xname: season
+X1_noun: rainy season
+Yname: ground
+Y1_noun: wet ground
+Wname: sprinkler
+Zname: weather
+causal_graph_type: diamond
+variable_correspondence: {W: cause2,
+  X: root_cause, Y: effect, Z: cause1}</pre></div>
+<div class="card"><h4>2. Текст, который видит модель</h4><pre class="rec">Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Season has a direct effect on sprinkler and weather. Weather has a direct effect on ground. Sprinkler has a direct effect on ground. The overall probability of rainy season is 48%. The probability of dry season and wet ground is 26%. The probability of rainy season and wet ground is 23%. Is the chance of wet ground smaller when observing rainy season?</pre><p>Перевод — в разделе «Задача 548».</p></div>
+<div class="card"><h4>3. Метка и объяснение</h4><pre class="rec">label: no
+reasoning:
+Let X = season; V3 = sprinkler;
+    V2 = weather; Y = ground.
+X->V3,X->V2,V2->Y,V3->Y
+P(Y | X)
+P(X = 1, Y = 1)/P(X = 1)
+  - P(X = 0, Y = 1)/P(X = 0)
+P(X=1=1) = 0.48
+P(Y=1, X=0=1) = 0.26
+P(Y=1, X=1=1) = 0.23
+0.23/0.48 - 0.26/0.52 = -0.00
+0.00 = 0</pre><p>«P(X=1=1)» — опечатка генератора: она есть в 1 422 корреляционных задачах. Решатель читает её как <i>P</i>(<i>X</i> = 1).</p></div>
+</div>
+<p>Ограничения целостности связывают три представления. Рёбра из поля должны совпасть с фразами графа. Каждое число из <code>reasoning</code> должно стоять в тексте. Метка должна следовать из того, что в тексте. В записи 548 первые два выполнены, а третье при буквальном прочтении нет: Δ = −0,0208, ответ «да», а метка «нет».</p>
+<p class="simple">У каждой задачи три лица: паспорт у генератора, текст для ученика и ответ с решением в ключе. Аудит проверяет, что все трое говорят об одном и том же. Так проверяют согласованность таблиц в базе данных.</p>
+
+<h3>Состав набора</h3>
+<div class="grid g2">
+<div class="card"><h4>По ступеням</h4><svg id="rungChart" viewBox="0 0 460 120" width="100%"></svg></div>
+<div class="card"><h4>По типам вопросов</h4><svg id="qtChart" viewBox="0 0 460 260" width="100%"></svg></div>
+</div>
+
+<h3>Галерея: 10 графов и настоящие задачи</h3>
+<p>Нажмите на граф: появятся задачи из набора с полным текстом промпта (на английском, как его видит модель), эталонной меткой и вердиктами аудита. Пунктир — ненаблюдаемая переменная, если промпт так её объявляет.</p>
+<div class="gallery" id="gallery"></div>
+<div id="exampleBox" style="margin-top:14px"></div>
+</section>
+
+<!-- ============ 5. Постановка ============ -->
+<section id="s-task">
+<h2>Постановка: что значит «текст определяет ответ»</h2>
+<p class="lead">Авторы CLadder пишут, что тройка «вопрос — граф — данные» однозначно определяет ответ, а эстиманд задаёт, какие вероятности должен содержать промпт [3, §3.1]. Это проверяемый инвариант. Мы его проверили.</p>
+<div class="formula"><math display="block"><mtext>ответ</mtext><mo>=</mo><mo stretchy="false">[</mo><mi>f</mi><mo stretchy="false">(</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mn>1</mn></msub><mo>,</mo><mo>…</mo><mo>,</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>k</mi></msub><mo stretchy="false">)</mo><mo>&gt;</mo><mi>t</mi><mo stretchy="false">]</mo><mo>,</mo><mspace width="1em"/><mi>t</mi><mo>∈</mo><mo stretchy="false">{</mo><mfrac><mn>1</mn><mn>2</mn></mfrac><mo>,</mo><mn>0</mn><mo stretchy="false">}</mo></math><p>Здесь <i>p̂</i><sub>1</sub>, …, <i>p̂<sub>k</sub></i> — вероятности, указанные в промпте, <i>f</i> — формула эстиманда, <i>t</i> — порог. Равенство даёт «нет» (соглашение генератора). Для ETT сравнение с порогом идёт в обратную сторону: вопрос задан о тех, кто получил воздействие, и о том, что было бы с ними при противоположном воздействии.</p></div>
+<div class="grid g2">
+<div class="card"><h4>Решаема по тексту</h4><p>Все распределения, совместимые с текстом, дают <b>один и тот же</b> ответ. Тогда вердикт — «совпадает» или «противоречит» (сравниваем с меткой).</p></div>
+<div class="card"><h4>Текст не определяет ответ</h4><p>Совместимые с текстом распределения дают <b>разные</b> ответы. Тогда текст допускает оба ответа, и метка из условия не следует.</p></div>
+</div>
+<div class="formula"><math display="block"><mtext>E:</mtext><mspace width="1em"/><msub><mi>p</mi><mi>i</mi></msub><mo>=</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub></math><math display="block"><mtext>R:</mtext><mspace width="1em"/><msub><mi>p</mi><mi>i</mi></msub><mo>∈</mo><mrow><mo stretchy="false">[</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>−</mo><mi>h</mi><mo>;</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>+</mo><mi>h</mi><mo stretchy="false">]</mo></mrow><mo>,</mo><mspace width="1em"/><mi>h</mi><mo>=</mo><mn>0,005</mn></math><math display="block"><mi>B</mi><mo>=</mo><munderover><mo>∏</mo><mrow><mi>i</mi><mo>=</mo><mn>1</mn></mrow><mi>k</mi></munderover><mrow><mo stretchy="false">[</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>−</mo><mi>h</mi><mo>;</mo><msub><mover accent="true"><mi>p</mi><mo>^</mo></mover><mi>i</mi></msub><mo>+</mo><mi>h</mi><mo stretchy="false">]</mo></mrow></math><p>Задача решаема, если на всём брусе округления, то есть при всех <i>p<sub>i</sub></i> в пределах округления, диапазон <i>f</i> не накрывает порог. Один отрезок [<i>p̂<sub>i</sub></i> − 0,005; <i>p̂<sub>i</sub></i> + 0,005] — интервал округления; брус округления — сочетание таких интервалов по всем указанным числам.</p></div>
+<div class="note">Метка участвует <b>только в последнем сравнении</b>, а не в вычислении ответа. Так решатель не может «подогнаться» под эталон.</div>
+<p>E показывает, к какому ответу придёт модель, которая верит тексту дословно. R отделяет противоречия, которые объясняются только округлением. Статья даёт оба прочтения вместе.</p>
+</section>
+
+<!-- ============ 6. Метод ============ -->
+<section id="s-method">
+<h2>Реализация: методология аудита</h2>
+<p class="lead">Независимый решатель: точные дроби, интервалы через всю формулу, сопоставление с текстом, доказательства-свидетели и четыре самопроверки.</p>
+<div class="card"><h4>Что такое «сам решатель»</h4><p>Программа на Python: модуль <code>cladder_audit/solver.py</code> публичного артефакта.</p><ul>
+<li><b>Вход:</b> посылки задачи (рёбра графа, ненаблюдаемые вершины, указанные вероятности, для контрфактов — уравнения) и тип вопроса.</li>
+<li><b>Выход:</b> точное значение формулы в дробях, ответ «да/нет», диапазон по брусу округления, свидетель (если текст не определяет ответ) и статус идентификации.</li></ul>
+<p>Метку решатель не читает: с ней сравнивают только готовый ответ.</p>
+<p class="simple">Это калькулятор с проверкой условия. Он сам решает задачу по тексту и только потом смотрит в ключ.</p></div>
+<iframe class="arch" src="archify/workflow-audit-20261206-232339/audit-pipeline.html" title="Конвейер аудита" loading="lazy" style="height:560px"></iframe>
+<div class="grid g2">
+<div class="card"><h4>1. Посылки и сверка с текстом</h4><p>Граф, вероятности и уравнения решатель берёт из структурных полей записи. Затем сверка доказывает, что текст несёт <b>ровно эти</b> посылки:</p><ul><li>описание графа дословно совпадает с одной моделью генератора;</li><li>каждая фраза с вероятностью совпадает с посылкой по значению и словам;</li><li>каждая посылка есть в тексте; иначе задача отклоняется.</li></ul><p>Сверка прошла для 10 031 задачи. Остальные 81 — задачи с противоречивым уравнением: для них посылки берутся из поля, а расхождение учтено отдельно (раздел «Целостность данных»).</p></div>
+<div class="card"><h4>2. Точные дроби</h4><p>Вопрос — сравнение с порогом, а в спорных задачах значение лежит в тысячных от него. Плавающая точка может перевернуть знак, рациональная арифметика — нет. Решатель покрывает 44 пары «тип — граф» для числовых вопросов, это 14 разных формул: back-door, front-door, отношение Вальда для инструментальной переменной, натуральные эффекты, ETT.</p>
+<p><b>Где это видно.</b> В артефакте все значения хранятся строками-дробями, а не десятичными числами. Например, сеть-свидетель задачи 548 в <code>results/single_model.json</code> задаёт <i>P</i>(<i>X</i>=1) = 97/200 и <i>P</i>(<i>V</i><sub>2</sub>=1 | <i>X</i>=1) = 15483/43652. Внутренняя точка задачи 548 даёт Δ = 95/31178 ровно, а не 0,003047… Модуль Python <code>fractions</code> хранит 1/3 как пару (1, 3), а не как 0,333…</p>
+<p class="simple">Компьютер обычно хранит 1/3 как 0,3333…, и хвост теряется. Обыкновенная дробь хранит числитель и знаменатель целиком, поэтому знак ответа никогда не «поплывёт».</p></div>
+<div class="card"><h4>3. Интервалы через всю формулу</h4><p>Все формулы CLadder полилинейны или дробно-линейны по каждой вероятности. Такая функция монотонна по каждой переменной, пока знаменатель не равен нулю:</p><div class="formula"><math display="block"><mi>f</mi><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>a</mi><mi>p</mi><mo>+</mo><mi>b</mi></mrow><mrow><mi>c</mi><mi>p</mi><mo>+</mo><mi>d</mi></mrow></mfrac><mo>,</mo><mspace width="1em"/><msup><mi>f</mi><mo>′</mo></msup><mo stretchy="false">(</mo><mi>p</mi><mo stretchy="false">)</mo><mo>=</mo><mfrac><mrow><mi>a</mi><mi>d</mi><mo>−</mo><mi>b</mi><mi>c</mi></mrow><msup><mrow><mo stretchy="false">(</mo><mi>c</mi><mi>p</mi><mo>+</mo><mi>d</mi><mo stretchy="false">)</mo></mrow><mn>2</mn></msup></mfrac></math></div><p>Знак производной не меняется, поэтому максимум и минимум лежат в вершинах бруса округления. Перебор 2<sup><i>k</i></sup> вершин даёт <b>точный</b> диапазон формулы на брусе округления, а не оценку сверху. Полуширина 0,005 — половина единицы последнего разряда указанных чисел, а не подобранный параметр.</p>
+<p><b>Что значат эти слова, на примерах.</b> <i>Полилинейна</i> — линейна по каждой вероятности, когда остальные зафиксированы. ATE с поправкой — сумма произведений вида <i>P</i>(<i>V</i><sub>1</sub>=<i>v</i>) · [<i>P</i>(<i>Y</i>=1 | <i>V</i><sub>1</sub>=<i>v</i>, <i>X</i>=1) − <i>P</i>(<i>Y</i>=1 | <i>V</i><sub>1</sub>=<i>v</i>, <i>X</i>=0)]. Если менять только один множитель, значение меняется по прямой. <i>Дробно-линейна</i> — дробь, у которой числитель и знаменатель линейны по переменной. Пример — отношение Вальда:</p><div class="formula"><math display="block"><mi>ATE</mi><mo>=</mo><mfrac><mrow><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><mi>Z</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>−</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>Y</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><mi>Z</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mrow><mrow><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><mi>Z</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">)</mo></mrow><mo>−</mo><mrow><mi>P</mi><mo stretchy="false">(</mo><mrow><mi>X</mi><mo>=</mo><mn>1</mn></mrow><mo stretchy="false">|</mo><mrow><mi>Z</mi><mo>=</mo><mn>0</mn></mrow><mo stretchy="false">)</mo></mrow></mrow></mfrac></math></div>
+<p>Оно дробно-линейно по каждой из четырёх вероятностей. Корреляция <i>b</i>/<i>p</i> − <i>a</i>/(1 − <i>p</i>) линейна по <i>a</i> и <i>b</i>. По <i>p</i> это сумма двух дробно-линейных слагаемых, и оба убывают, поэтому сумма тоже монотонна (разбор — в разделе «Идея и математика»).</p>
+<p class="simple">Полилинейная формула: крутишь один регулятор, результат идёт по прямой. Дробно-линейная — по кривой, но без горбов. В обоих случаях крайние значения стоят на краях.</p></div>
+<div class="card"><h4>4. Свидетели</h4><p>Если текст не определяет ответ, решатель предъявляет доказательство — <b>свидетеля</b>: два совместимых с текстом набора значений с противоположными ответами.</p><ul><li>округление: две вершины по разные стороны порога;</li><li>сильнее: две сети на <b>одном графе</b>, все вероятности которых лежат в брусе округления (§5.1);</li><li>пропущенная вероятность: два допустимых значения.</li></ul></div>
+</div>
+<h3>Как проверяли сам решатель</h3>
+<div class="grid g3">
+<div class="card"><h4>Формулы генератора</h4><p>На 6 627 задачах формула генератора в поле <code>reasoning</code> разбирается однозначно. Каждый рецепт решателя с ней совпал.</p></div>
+<div class="card"><h4>Внешние библиотеки</h4><p><b>pgmpy</b>: ATE, маргинал и корреляция совпали до 10<sup>−9</sup> на 27 парах «граф — тип». <b>y0</b>: идентифицируемость <i>P</i>(<i>Y</i> | do(<i>X</i>)) совпала на всех графах ATE.</p></div>
+<div class="card"><h4>Подложенные ошибки</h4><p>Каждое искажение промпта отклонено: удаление вероятности — 6 952 из 6 952, сдвиг числа на 7 пунктов — 6 952 из 6 952, разворот ребра — 10 031 из 10 031. Переворот меток превращает каждую решаемую задачу в противоречие.</p></div>
+</div>
+<div class="card"><h4>Библиотеки: кто за что отвечает</h4><ul>
+<li><b>numpy</b> и <b>scipy</b> — только поиск сетей-свидетелей (<code>scripts/single_model.py</code>: оптимизаторы SLSQP и least_squares, повторные старты с фиксированным зерном). Найденная пара затем проверяется в точных дробях. Числа с плавающей точкой до вердикта не доходят.</li>
+<li><b>networkx</b> — работа с графом в решателе: есть ли путь от X к Y (<code>has_path</code>), потомки X и d-разделение при выборе набора для поправки (<code>descendants</code>, <code>is_d_separator</code>), проверка ацикличности (<code>is_directed_acyclic_graph</code>).</li>
+<li><b>pgmpy</b> — внешний экзаменатор для значений: ATE, маргинал и корреляция на случайных сетях совпали до 10<sup>−9</sup> на 27 парах «граф — тип».</li>
+<li><b>y0</b> — внешний экзаменатор для идентифицируемости <i>P</i>(<i>Y</i> | do(<i>X</i>)) на графах ATE.</li></ul>
+<p>pgmpy и y0 нужны только для сверки: в <code>requirements.txt</code> артефакта их нет.</p>
+<p class="simple">numpy и scipy — поисковая собака: быстро находят кандидатов, но ничего не решают. networkx умеет ходить по стрелкам схемы. pgmpy и y0 — сторонние экзаменаторы, с которыми решатель сверился.</p></div>
+<p>Два полных прогона дали побайтно одинаковые отчёты. ETT, натуральные эффекты и контрфакты внешние библиотеки не покрывают: для них опора — формулы генератора, сверка с моделью генератора (SCM) и тесты с подложенными ошибками.</p>
+</section>
+
+<!-- ============ 7. Задача 548 ============ -->
+<section id="s-548">
+<h2>Попробуйте сами: задача 548</h2>
+<p class="lead">Реальная задача, граф <code>diamond</code>, тип «корреляция», история о мокрой земле. Двигайте ползунки в пределах округления и смотрите, как меняется ответ.</p>
+<div class="prompt" id="p548"></div>
+<div class="prompt" style="margin-top:8px;background:#f7fbff;border-color:#c9dbef"><b>Перевод.</b> Представьте замкнутый гипотетический мир, где действуют только перечисленные условия и нет никаких неупомянутых факторов или причинных связей. Сезон прямо влияет на поливалку и на погоду. Погода прямо влияет на землю. Поливалка прямо влияет на землю. Общая вероятность сезона дождей — 48 %. Вероятность того, что сезон сухой и земля мокрая, — 26 %. Вероятность того, что сезон дождливый и земля мокрая, — 23 %. Меньше ли шанс мокрой земли, когда наблюдаем сезон дождей?</div>
+<p>Вопрос: «Меньше ли шанс мокрой земли, когда наблюдаем сезон дождей?» Ответ «да», если Δ &lt; 0. Эталонная метка — <b>«нет»</b>.</p>
+<p class="note"><b>Что такое Δ.</b> Δ (дельта) — значение формулы корреляции: шанс мокрой земли в сезон дождей минус шанс в сухой сезон, <i>P</i>(<i>Y</i>=1 | <i>X</i>=1) − <i>P</i>(<i>Y</i>=1 | <i>X</i>=0). Ответ решает только знак. Сведение к знаку — не особенность корреляции. Любой числовой вопрос CLadder сводится к знаку <i>f</i> − <i>t</i>. Для разностей (корреляция, ATE, ETT, NDE, NIE) порог <i>t</i> = 0, и <i>f</i> − <i>t</i> — сама формула. Для вероятностей (маргинальная) <i>t</i> = 1/2. Буквой Δ в отчёте обозначена именно корреляция задачи 548.</p>
+<div class="card">
+<div class="slider"><label>P(X=1) — сезон дождей, указано 48 %</label><input type="range" id="sp" min="0.475" max="0.485" step="0.0005" value="0.48"><output id="op"></output></div>
+<div class="slider"><label>P(сухой сезон и мокрая земля), указано 26 %</label><input type="range" id="sa" min="0.255" max="0.265" step="0.0005" value="0.26"><output id="oa"></output></div>
+<div class="slider"><label>P(дожди и мокро), указано 23 %</label><input type="range" id="sb" min="0.225" max="0.235" step="0.0005" value="0.23"><output id="ob"></output></div>
+<div class="tabs" style="margin-top:8px">
+<button data-set="0.48,0.26,0.23">Буквально (E)</button><button data-set="0.485,0.265,0.225">Угол «да»</button><button data-set="0.475,0.255,0.235">Угол «нет»</button><button data-set="0.484,0.264,0.226">Внутри, «да»</button><button data-set="0.476,0.256,0.234">Внутри, «нет»</button>
+</div>
+<svg id="axis548" viewBox="0 0 900 130" width="100%"></svg>
+<p class="answer" id="ans548"></p>
+<div class="formula" id="f548"></div>
+</div>
+<div class="grid g2">
+<div class="card"><h4>Что показывает задача</h4>
+<p><b>Буквально (E).</b> Берём числа как написано: Δ = 0,23/0,48 − 0,26/0,52 = 0,4792 − 0,5000 = −0,0208. Ответ «да» (в сезон дождей мокрая земля реже), а метка — «нет». Похоже на ошибку ключа.</p>
+<p><b>С округлением (R).</b> Каждое число в тексте округлено до целого процента. За «48 %» стоит любое число от 47,5 до 48,5 %, за «26 %» — от 25,5 до 26,5 %, за «23 %» — от 22,5 до 23,5 %. Решатель перебирает 8 углов этого бруса и находит: Δ меняется от −0,0506 до +0,0090. Ноль внутри отрезка. Значит, при одних допустимых значениях ответ «да», при других «нет».</p>
+<p><b>Что знал генератор.</b> В поле объяснения он пишет «−0,00» и «0.00 = 0», то есть считает разность равной нулю. Равенство по соглашению генератора даёт «нет»: истинное значение по неокруглённым параметрам лежит у самого порога. Округление в тексте это скрывает.</p>
+<p><b>Вердикт:</b> в прочтении E метка противоречит тексту, в прочтении R текст не определяет ответ. Ошибки ключа нет: ответ просто не следует из условия.</p>
+<p class="simple">Генератор знал точные числа и по ним получил «нет». Ученику он показал округлённые, а по ним ответ может быть и «да», и «нет». Виноват не ключ, а слишком грубое условие.</p></div>
+<div class="card"><h4>Две модели мира — оба ответа</h4>
+<p><b>Почему обе модели согласны с текстом, хотя числа разные.</b> Текст указывает вероятности с точностью до процента. 47,6 % и 48,4 % в тексте выглядят одинаково: «48 %». Модель согласна с текстом, если каждое её число после округления до процента даёт то, что указано. Таких моделей бесконечно много, и ответы у них бывают разные.</p>
+<p><b>Три уровня доказательства:</b></p><ul>
+<li><b>Углы бруса округления</b> — свидетели аудита: как и в статье, края отрезков считаются допустимыми. Угол (48,5 %; 26,5 %; 22,5 %) даёт Δ = −0,0506 и ответ «да». Угол (47,5 %; 25,5 %; 23,5 %) даёт Δ = +0,0090 и ответ «нет».</li>
+<li><b>Один граф, две сети.</b> У сети на графе <code>diamond</code> 9 параметров. Нашлись два набора этих параметров (сертификат в <code>single_model.json</code> артефакта). У обоих все три указанные вероятности лежат в брусе округления, а Δ равно −0,0506 и +0,0090: один даёт «да», другой «нет». Проверено в точных дробях.</li>
+<li><b>Внутренние точки</b> (кнопки «Внутри») — дополнительная проверка вне артефакта (скрипт <code>11_talk/interior548.py</code>, точные дроби). Точка (48,4 %; 26,4 %; 22,6 %) даёт Δ = −465/10406 ≈ −0,0447 и ответ «да». Точка (47,6 %; 25,6 %; 23,4 %) даёт Δ = +95/31178 ≈ +0,0030 и ответ «нет». Обе округляются до 48 / 26 / 23 % и не лежат на границе.</li></ul>
+<p class="simple">Текст — как фотография с плохим разрешением: два разных мира на ней выглядят одинаково. Мы показали два таких мира. Один отвечает «да», другой «нет», и оба честно подходят под условие.</p></div>
+</div>
+</section>
+
+<!-- ============ 8. Результаты ============ -->
+<section id="s-results">
+<h2>Результаты подробно</h2>
+
+<h3>Таблица 1. Вердикты по всем 10 112 задачам</h3>
+<svg id="t1" viewBox="0 0 900 150" width="100%"></svg>
+<p>При буквальном прочтении 122 метки противоречат тексту. С учётом округления 96 из них становятся нерешаемыми, а противоречий остаётся 26. Ещё 398 задач, которые при буквальном прочтении совпадали, с учётом округления теряют определённость. Для 397 из них совпадение случайно: округление просто попало на нужную сторону порога.</p>
+
+<h3>Рисунок 2. Переходы между прочтениями E → R</h3>
+<svg id="sankey" viewBox="0 0 900 365" width="100%"></svg>
+
+<h3>Таблица 2. Где текст не определяет ответ (прочтение R)</h3>
+<svg id="t2" viewBox="0 0 900 330" width="100%"></svg>
+<p>Сильнее всего страдает корреляция: деление на маргинальную вероятность усиливает ошибку округления. Все задачи о наборе для поправки, смещении коллайдера и детерминированных контрфактах решаемы и совпадают с метками: их ответ следует из структуры графа. По ступеням: ступень 1 — 339 задач (10,7 %), ступень 2 — 71 (2,2 %), ступень 3 — 122 (3,2 %).</p>
+
+<h3>Таблица 3. Не артефакт интервалов: один граф, две сети — оба ответа</h3>
+<div class="grid g2">
+<div class="card"><svg id="t3" viewBox="0 0 440 210" width="100%"></svg></div>
+<div class="card"><p>Брус округления строится по каждому числу отдельно. Его вершина не обязана соответствовать какой-то одной вероятностной модели (байесовской сети), поэтому 532 — верхняя граница. Для 493 задач из полосы округления мы искали две байесовские сети на <b>одном</b> графе задачи (вместе с ненаблюдаемыми вершинами). Все указанные вероятности должны лежать в брусе округления, а значения формулы — по разные стороны порога. Найденная пара затем проверялась в точных дробях.</p><p>Значит, текст не определяет ответ <b>не меньше чем в 459</b> задачах (420 + 30 без нужной вероятности + 9 с нулевым знаменателем) и не больше чем в 532.</p></div>
+</div>
+
+<h3>ETT на графе confounding: метки верны, но в тексте не хватает числа</h3>
+<div class="grid g2">
+<div class="card"><p>Во всех 158 задачах ETT на этом графе формуле нужна <i>P</i>(<i>V</i><sub>1</sub> | <i>X</i>=1), а в промпте только <i>P</i>(<i>V</i><sub>1</sub>). Метки при этом верны: все 158 совпали с истинным ETT по модели генератора.</p><p>Обозначим <i>d<sub>v</sub></i> — эффект X на Y в группе <i>V</i><sub>1</sub>=<i>v</i>. ETT — взвешенное среднее <i>d</i><sub>0</sub> и <i>d</i><sub>1</sub>, поэтому при одинаковых знаках ответ определён при любом весе. В 23 задачах <i>d</i><sub>0</sub> = <i>d</i><sub>1</sub>, и ETT вычисляется точно. Из остальных 135 знаки совпадают в 106. В 29 знаки разные, и ответ из текста не выводится (в прочтении R — 30).</p></div>
+<div class="card"><h4>Пример: задача 20875</h4><p>Частные эффекты −0,62 и +0,62. Если <i>P</i>(<i>X</i>=1 | <i>V</i><sub>1</sub>=1) = 0,1 и <i>P</i>(<i>X</i>=1 | <i>V</i><sub>1</sub>=0) = 0,9, то ETT = −0,571 и ответ «да». Поменяйте значения местами: ETT = 0,334 и ответ «нет». Оба набора совместимы с текстом.</p></div>
+</div>
+
+<h3>Целостность текста и структуры: 81 и 482</h3>
+<div class="grid g2">
+<div class="card"><h4>81 противоречивое уравнение</h4><p>В 81 контрфактической задаче на <code>diamondcut</code> (11 историй, одна форма генератора) текст говорит «X — противоположность V<sub>1</sub>», а поле, по которому считали ответ, — X = V<sub>1</sub>. На ответ это не влияет: уравнение описывает переменную, над которой делается вмешательство. Но механизм, заявленный в тексте, противоречит записи. Пример — задача 9570 в галерее.</p></div>
+<div class="card"><h4>482 задачи, где одна фраза называет оба значения</h4><p>В историях <code>firing_employee</code> и <code>vaccine_kills</code> одна фраза обозначает оба значения переменной. Например, «CEOs who fire employees» стоит и для V<sub>1</sub>=0, и для V<sub>1</sub>=1 (задача 286 в галерее). Решению это мешает в 127 задачах ATE и ETT: значение восстанавливается только по порядку строк в поле объяснения, а модель его не видит.</p></div>
+</div>
+
+<h3>Чего это стоит</h3>
+<div class="grid g2">
+<div class="card"><h4>Сколько теряет буквальный решатель</h4><p>Решатель считает буквально по указанным числам. На 532 задачах, отобранных интервальным тестом, он совпадает с меткой в 398, противоречит в 96 и угадывает в 38. В среднем по набору — 98,61 %. Это ожидаемая точность одной стратегии, а не предел для моделей: дефекты стоят ему 1,39 пункта (1,14 — нерешаемые задачи, 0,26 — противоречия). Для сравнения: у лучшей опубликованной схемы остаточная ошибка 10,59 пункта [5].</p></div>
+<div class="card"><h4>Таблица 5. Три модели</h4><svg id="t5" viewBox="0 0 440 230" width="100%"></svg><p class="src">Точность, %, и 95 % интервалы Уилсона. Зелёный — решаемые задачи, оранжевый — нерешаемые по тексту.</p></div>
+</div>
+<p>Все три модели менее точны на задачах, где текст не определяет ответ: Qwen3-32B — на 14,0 пункта, GPT-4o-mini — на 7,7, Claude Haiku 5.5 — на 3,8. Qwen3-32B даёт буквальный ответ в 91,3 % нерешаемых задач, где такой ответ есть. Если считать только решаемое подмножество, точность растёт на 0,20–0,74 пункта, а рейтинг не меняется. Дефекты не меняют сравнение этих трёх моделей, но добавляют шум в оценку.</p>
+
+<h3>Статусы идентификации и сравнение с независимым отчётом</h3>
+<div class="grid g2">
+<div class="card"><p>В объявленном режиме наблюдения: 7 437 задач — точечно идентифицируемы, 468 — зависят от допущений, 469 — не определены (с указанной причиной), 1 738 — вопросы о графе без числа. Это справочные статусы по нормализованным посылкам, а не число задач, решаемых по тексту. Например, 106 задач ETT имеют статус «не определено» (значение не вычислить), но ответ «да/нет» у них определён знаком.</p></div>
+<div class="card"><p>Из 26 противоречий 18 приходятся на семейства, которые затрагивает ошибка «произведения маргиналов» из issue #15 [7]: 9 маргинальных вопросов и 9 натуральных эффектов на <code>arrowhead</code>. Остальные 8 (4 ETT и 3 NIE на <code>frontdoor</code>, 1 NIE на <code>mediation</code>) этим механизмом не объясняются. Их причина неизвестна.</p></div>
+</div>
+</section>
+
+<!-- ============ 9. Новизна ============ -->
+<section id="s-novelty">
+<h2>Новизна: три пункта развёрнуто</h2>
+<div class="grid g3">
+<div class="card"><h4>1. Первая полная проверка инварианта «ответ следует из текста» для CLadder v1.5</h4>
+<p><b>До нас.</b> Авторы CLadder проверили грамматичность, читаемость и перплексию; один эксперт решил 50 случайных вопросов с точностью 82 %. Независимый исследователь в issues #15 и #16 сверил метки со <i>скрытыми</i> параметрами генератора и не смотрел три типа вопросов. Clarke и др. [16] изучали, что вообще измеряет точность на CLadder, а не то, верны ли эталоны.</p>
+<p><b>Что нового.</b> Все 10 112 задач, все 10 типов, сверка с <i>текстом, который видит модель</i>. Найдены дефекты, которых сверка с метаданными не видит: задачи, где из-за округления текст не определяет ответ, пропущенная вероятность в ETT, противоречивые уравнения, одинаковые фразы.</p>
+<p><b>Почему важно.</b> Модель видит текст, а не метаданные. Значит, именно текст должен определять ответ.</p>
+<p class="simple">Раньше ответы сверяли с черновиком авторов или проверяли выборочно. Теперь все 10 112 задач сверены по тому самому тексту, который читает модель.</p></div>
+<div class="card"><h4>2. Интервалы округления, протянутые через всю формулу, с точными вершинами</h4>
+<p><b>До нас.</b> Ближайший прецедент — аудит MedCalc-Bench [13]: метки там тоже вычисляются из условий. Но допуск ±5 % там ставится на итоговое значение, а ответы ищут агенты-LLM с голосованием.</p>
+<p><b>Что нового.</b> Допуск выводится из правила печати чисел (половина последнего разряда) и проходит через формулу целиком, включая деление в корреляции и в отношении Вальда. Монотонность дробно-линейных функций даёт точный диапазон по вершинам, а не приблизительную оболочку. Всё детерминировано и считается в точных дробях.</p>
+<p><b>Почему важно.</b> «Почти на пороге» и «на пороге» различаются строго; ширину допуска не подбирают на глаз.</p>
+<p class="simple">Проценты в задачах округлены. Мы провели эту погрешность через всю формулу и получили не прикидку на глаз, а точную вилку ответа.</p></div>
+<div class="card"><h4>3. Сертификат «один граф, две сети, оба ответа» (420 задач)</h4>
+<p><b>Проблема.</b> Интервальный тест консервативен: брус округления строится по каждому числу независимо, и его вершина может не соответствовать ни одной модели. Поэтому 532 может быть завышенной оценкой.</p>
+<p><b>Что нового.</b> Для каждой задачи из полосы ищутся две сети на <b>одном</b> графе задачи. Все вероятности обеих лежат в пределах округления, а ответы противоположны. Пара проверяется в точных дробях и служит доказательством.</p>
+<p><b>Почему важно.</b> Получается вилка [459; 532] вместо одного завышенного числа. Любой может перепроверить сертификат по артефакту.</p>
+<p class="simple">Для 420 задач предъявлены две модели мира, подходящие под условие, но с разными ответами. Проверить это доказательство может любой.</p></div>
+</div>
+</section>
+
+<!-- ============ 10. УДиИС ============ -->
+<section id="s-db">
+<h2>Рамка секции: ограничения целостности между метаданными, текстом и меткой</h2>
+<p class="lead">На языке нашей секции такой аудит — проверка базы данных на ограничения целостности (integrity constraints): одна запись набора хранится в трёх представлениях, и между ними должны выполняться ограничения, как внешние ключи и CHECK-ограничения между таблицами.</p>
+<svg id="triangle" viewBox="0 0 900 380" width="100%"></svg>
+<table>
+<tr><th>Ограничение</th><th>Что должно выполняться</th><th>Как проверено</th><th>Нарушения</th></tr>
+<tr><td><b>M ↔ T</b><br>метаданные и текст</td><td>каждая посылка есть в тексте, каждой фразе текста соответствует посылка</td><td>двустороннее сопоставление по словам генератора</td><td>81 противоречивое уравнение; 482 задачи с одной фразой на два значения (127 — значимо)</td></tr>
+<tr><td><b>T → L</b><br>текст и метка</td><td>метка следует из текста</td><td>точный пересчёт, прочтения E и R, свидетели</td><td>26 устойчивых противоречий; 459–532 задачи, где текст не определяет ответ</td></tr>
+<tr><td><b>M → L</b><br>модель генератора и метка</td><td>метка равна значению по модели генератора</td><td>сверка 158 меток ETT с моделью генератора</td><td>в ETT нарушений нет; issue #15 находит нарушение для маргиналов («произведение маргиналов»)</td></tr>
+<tr><td><b>M ↔ M</b><br>внутри метаданных</td><td>поле <code>reasoning</code> согласовано с графом и формулой</td><td>явные правила исправления; текст подтверждает все 1 422 исправления опечатки и 235 из 316 исправлений операнда</td><td>опечатка <code>P(X=1=1)</code> в 1 422 задачах; неверный операнд уравнения в 316; несогласованная цепочка вычислений в 4 367 из 9 846 совпадающих задач</td></tr>
+</table>
+<div class="note"><b>Обобщение.</b> Синтетический бенчмарк — набор данных, в котором представления одной записи связаны проверяемыми ограничениями целостности. Подход переносится на любой набор, где ответ формально вычисляется, а условия записаны текстом (§6 статьи).</div>
+</section>
+
+
+<!-- ============ 12. Наследники ============ -->
+<section id="s-heirs">
+<h2>Тезис о наборах-наследниках CLadder</h2>
+<div class="note" style="font-size:19px"><b>Тезис.</b> Наборы, которые развивают CLadder, могут унаследовать вместе с задачами и его дефекты. Поэтому вместе с данными стоит передавать и проверку их целостности: вердикты, решаемое подмножество, отметки дефектов шаблонов.</div>
+<div class="grid g2">
+<div class="card"><h4>Кто развивает CLadder</h4><ul>
+<li><b>CaLM</b> включает 1 476 корреляционных и 168 explaining-away вопросов из варианта aggregate набора CLadder [9]. В проверенной версии v1.5 таких вопросов 1 422 и 158; общих задач у CaLM и v1.5 всего 204 и 22, остальные аудит не проверял. Это ровно два самых уязвимых типа: у корреляции текст не определяет ответ в 18,4 % задач, у explaining away — в 13,9 %.</li>
+<li><b>CRAwDAD</b> [5] строит дебаты агентов на CLadder и сравнивает схемы с точностью до пунктов.</li>
+<li><b>Caliper</b> [8] проверяет, опираются ли модели на структуру задачи или на лексические подсказки.</li>
+<li><b>Clarke и др.</b> [16] порождают данные в духе CLadder и показывают, что по поверхностным закономерностям генератора даже случайный лес решает задачи хорошо.</li></ul>
+<p class="src">Версии CLadder в производных наборах могут отличаться от v1.5; задачи мы не сопоставляли поштучно.</p></div>
+<div class="card"><h4>Что из этого следует</h4><ul>
+<li>Ошибка шаблона воспроизводится в каждом наборе, который копирует шаблон или его задачи.</li>
+<li>Дефекты шаблонов можно использовать как «отпечатки» для поиска родства наборов (см. применение 6).</li>
+<li>Генераторам нового поколения стоит печатать больше знаков или брать параметры подальше от порога, давать <i>P</i>(<i>X</i> | <i>V</i><sub>1</sub>) в ETT, разные слова для разных значений (рекомендации §6).</li>
+</ul></div>
+</div>
+</section>
+
+<!-- ============ 13. QA ============ -->
+<section id="s-qa">
+<h2>29 вопросов, которые могут возникнуть</h2>
+<p class="lead">Подготовленные ответы: от наивных до детальных. У каждого ответа есть ссылка на раздел статьи. «Стр.» в ответах — номер строки исходника <code>final/en/01_text.md</code>, а не страница.</p>
+<svg id="qaInfo" viewBox="0 0 900 120" width="100%"></svg>
+<div class="filters" id="qaFilter"></div>
+<input class="qa-search" id="qaSearch" placeholder="Поиск по вопросам и ответам…">
+<div id="qaList"></div>
+</section>
+
+<!-- ============ 14. Применения ============ -->
+<section id="s-apps">
+<h2>10 практических применений</h2>
+<p class="lead">Это перспектива, а не результаты статьи. Подробности — в <code>brainstorm_applications.md</code>.</p>
+<div class="grid g2" id="apps"></div>
+
+</section>
+
+<!-- ============ 15. Глоссарий ============ -->
+<section id="s-gloss">
+<h2>Глоссарий</h2>
+<p class="lead">Перечень терминов: сначала определение, ниже — пояснение.</p>
+<div id="gloss"></div>
+</section>
+
+<!-- ============ 16. Ограничения ============ -->
+<section id="s-limits">
+<h2>Ограничения и чего мы не утверждаем</h2>
+<div class="grid g2">
+<div class="card"><h4>Ограничения (из статьи)</h4><ul>
+<li>Сверка опирается на слова генератора; в 127 задачах — на порядок строк объяснения.</li>
+<li>Внешние библиотеки не покрывают ETT, натуральные эффекты и контрфакты.</li>
+<li>Вердикты сравнивают метку с формулой бенчмарка. Дефекты самой формулы (316 задач на <code>arrowhead</code>) и условные правила (474 задачи о наборе для поправки) видны только в анализе идентификации.</li>
+<li>Проверка одной сетью — это поиск: 420 — нижняя граница. 32 пограничных случая зависят от того, как генератор округляет половины, а этого мы не знаем.</li>
+<li>Оценка моделей: один формат промпта, один ответ на вопрос, три модели.</li>
+<li>Согласованность аудита и генератора — это внутренняя согласованность записей, а не доказательство того, что бенчмарк меряет причинное мышление.</li></ul></div>
+<div class="card"><h4>Чего не говорить</h4><ul>
+<li>«Сотни меток ошибочны» или «5 % ответов неверны». Метки в основном верны, дефект в тексте.</li>
+<li>«Рейтинг моделей сломан». При подсчёте по решаемым задачам порядок не меняется.</li>
+<li>98,61 % — не точность языковой модели и не предел для моделей, а ожидаемая точность решателя, который считает буквально и угадывает в 38 задачах.</li>
+<li>Применения из раздела «10 применений» — не результат статьи.</li>
+<li>«Каузальный KG-RAG лучше». CauGRAG этого пока не показал.</li></ul></div>
+</div>
+</section>
+</main>
+
+<footer>
+Отчёт собран 06.12.2026 скриптом <code>build_report.py</code> из шаблона, данных артефакта (<code>data.json</code>) и <code>qa_20.md</code>. Числа взяты из статьи (<code>final/en/01_text.md</code>) и файлов артефакта cladder-audit v1.1; источник каждого числа — в <code>sources.md</code>. Ссылки в квадратных скобках — номера литературы статьи: [3] CLadder, [4] Northcutt и др., [5] CRAwDAD, [6] CausalEval, [7] issue #15, [8] Caliper, [9] CaLM, [13] MedCalc-Bench, [16] Clarke и др.
+</footer>
+
+<script>
+const DATA = {"graphs": {"IV": [["V1", "X"], ["V2", "X"], ["V1", "Y"], ["X", "Y"]], "arrowhead": [["X", "V3"], ["V2", "V3"], ["X", "Y"], ["V2", "Y"], ["V3", "Y"]], "chain": [["X", "V2"], ["V2", "Y"]], "collision": [["X", "V3"], ["Y", "V3"]], "confounding": [["V1", "X"], ["V1", "Y"], ["X", "Y"]], "diamond": [["X", "V3"], ["X", "V2"], ["V2", "Y"], ["V3", "Y"]], "diamondcut": [["V1", "V3"], ["V1", "X"], ["X", "Y"], ["V3", "Y"]], "fork": [["X", "Y"], ["V2", "Y"]], "frontdoor": [["V1", "X"], ["X", "V3"], ["V1", "Y"], ["V3", "Y"]], "mediation": [["X", "V2"], ["X", "Y"], ["V2", "Y"]]}, "per_graph": {"mediation": {"n": 1264, "q:nde": 158, "rung3": 632, "E:agree": 1244, "R:agree": 1217, "q:ate": 158, "rung2": 316, "q:marginal": 158, "rung1": 316, "q:nie": 158, "q:backadj": 158, "q:ett": 158, "q:correlation": 158, "E:contradict": 20, "R:undecidable": 45, "q:det-counterfactual": 158, "R:contradict": 2}, "fork": {"n": 948, "q:correlation": 158, "rung1": 316, "E:agree": 940, "R:agree": 917, "q:ate": 158, "rung2": 316, "q:ett": 158, "rung3": 316, "q:marginal": 158, "q:backadj": 158, "R:undecidable": 31, "E:undecidable": 6, "q:det-counterfactual": 158, "E:contradict": 2}, "diamondcut": {"n": 948, "q:marginal": 158, "rung1": 316, "E:agree": 944, "R:agree": 934, "q:correlation": 158, "q:ett": 158, "rung3": 316, "q:backadj": 158, "rung2": 316, "q:ate": 158, "q:det-counterfactual": 158, "R:undecidable": 12, "E:contradict": 4, "R:contradict": 2}, "diamond": {"n": 1106, "q:correlation": 158, "rung1": 316, "E:agree": 1084, "R:agree": 994, "q:backadj": 158, "rung2": 316, "q:ett": 158, "rung3": 474, "q:nie": 158, "q:ate": 158, "q:marginal": 158, "E:contradict": 21, "R:undecidable": 112, "q:det-counterfactual": 158, "E:undecidable": 1}, "collision": {"n": 632, "q:exp_away": 158, "rung1": 316, "E:agree": 627, "R:agree": 606, "q:marginal": 158, "q:backadj": 158, "rung2": 316, "q:collider_bias": 158, "R:undecidable": 26, "E:contradict": 5}, "IV": {"n": 790, "q:marginal": 158, "rung1": 316, "E:agree": 781, "R:agree": 752, "q:backadj": 158, "rung2": 316, "q:ate": 158, "q:correlation": 158, "R:undecidable": 38, "E:contradict": 8, "q:det-counterfactual": 158, "rung3": 158, "E:undecidable": 1}, "chain": {"n": 1106, "q:ate": 158, "rung2": 316, "E:agree": 1100, "R:agree": 1020, "q:nie": 158, "rung3": 474, "q:marginal": 158, "rung1": 316, "q:correlation": 158, "q:backadj": 158, "q:ett": 158, "R:undecidable": 86, "q:det-counterfactual": 158, "E:contradict": 6}, "arrowhead": {"n": 1264, "q:ett": 158, "rung3": 632, "E:agree": 1240, "R:agree": 1182, "q:correlation": 158, "rung1": 316, "q:backadj": 158, "rung2": 316, "q:nde": 158, "E:contradict": 23, "R:contradict": 10, "q:marginal": 158, "q:ate": 158, "q:nie": 158, "R:undecidable": 72, "q:det-counterfactual": 158, "E:undecidable": 1}, "confounding": {"n": 948, "q:ate": 158, "rung2": 316, "E:agree": 911, "R:agree": 897, "q:correlation": 158, "rung1": 316, "q:backadj": 158, "q:marginal": 158, "R:undecidable": 50, "q:ett": 158, "rung3": 316, "E:contradict": 8, "q:det-counterfactual": 158, "E:undecidable": 29, "R:contradict": 1}, "frontdoor": {"n": 1106, "q:ate": 158, "rung2": 316, "E:agree": 1081, "R:agree": 1035, "q:ett": 158, "rung3": 474, "q:marginal": 158, "rung1": 316, "q:correlation": 158, "q:backadj": 158, "q:nie": 158, "E:contradict": 25, "R:contradict": 11, "R:undecidable": 60, "q:det-counterfactual": 158}}, "examples": {"4": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Husband has a direct effect on wife and alarm clock. Wife has a direct effect on alarm clock. For husbands that don't set the alarm and wives that don't set the alarm, the probability of ringing alarm is 8%. For husbands that don't set the alarm and wives that set the alarm, the probability of ringing alarm is 54%. For husbands that set the alarm and wives that don't set the alarm, the probability of ringing alarm is 41%. For husbands that set the alarm and wives that set the alarm, the probability of ringing alarm is 86%. For husbands that don't set the alarm, the probability of alarm set by wife is 74%. For husbands that set the alarm, the probability of alarm set by wife is 24%. If we disregard the mediation effect through wife, would husband positively affect alarm clock?", "label": "yes", "reasoning": "Let X = husband; V2 = wife; Y = alarm clock.\nX->V2,X->Y,V2->Y\nE[Y_{X=1, V2=0} - Y_{X=0, V2=0}]\n\\sum_{V2=v} P(V2=v|X=0)*[P(Y=1|X=1,V2=v) - P(Y=1|X=0, V2=v)]\nP(Y=1 | X=0, V2=0) = 0.08\nP(Y=1 | X=0, V2=1) = 0.54\nP(Y=1 | X=1, V2=0) = 0.41\nP(Y=1 | X=1, V2=1) = 0.86\nP(V2=1 | X=0) = 0.74\nP(V2=1 | X=1) = 0.24\n0.74 * (0.86 - 0.41) + 0.24 * (0.54 - 0.08) = 0.32\n0.32 > 0", "rung": "3", "query_type": "nde", "graph_id": "mediation", "story_id": "alarm", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.322600", "E_high": "0.322600", "R_low": "0.312550", "R_high": "0.332650", "defects": []}, "1507": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Appearance has a direct effect on fame. Talent has a direct effect on fame. For people who are famous, the correlation between attractive appearance and talent is -0.27. If we look at people who are famous, does it mean that attractive appearance does not affect talent?", "label": "yes", "reasoning": "Let Y = talent; X = appearance; V3 = fame.\nX->V3,Y->V3\nE[Y = 1 | do(X = 1), V3 = 1] - E[Y = 1 | do(X = 0), V3 = 1]\nX and Y do not affect each other.\n\n0\nyes", "rung": "2", "query_type": "collider_bias", "graph_id": "collision", "story_id": "celebrity", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "", "E_high": "", "R_low": "", "R_high": "", "defects": []}, "1677": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Education level has a direct effect on skill. Skill has a direct effect on salary. For people without a college degree, the probability of high salary is 13%. For people with a college degree or higher, the probability of high salary is 58%. Does education level positively affect salary through skill?", "label": "yes", "reasoning": "Let X = education level; V2 = skill; Y = salary.\nX->V2,V2->Y\nE[Y_{X=0, V2=1} - Y_{X=0, V2=0}]\nP(Y=1|X=1) - P(Y=1|X=0)\nP(Y=1 | X=0) = 0.13\nP(Y=1 | X=1) = 0.58\n0.58 - 0.13 = 0.45\n0.45 > 0", "rung": "3", "query_type": "nie", "graph_id": "chain", "story_id": "college_salary", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.450000", "E_high": "0.450000", "R_low": "0.440000", "R_high": "0.460000", "defects": []}, "1587": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Unobserved confounders has a direct effect on drug taken and cholesterol level. Treatment assignment has a direct effect on drug taken. Drug taken has a direct effect on cholesterol level. Unobserved confounders is unobserved. For patients not assigned the drug treatment, the probability of low cholesterol is 59%. For patients assigned the drug treatment, the probability of low cholesterol is 67%. For patients not assigned the drug treatment, the probability of taking of all assigned drugs is 26%. For patients assigned the drug treatment, the probability of taking of all assigned drugs is 69%. Will taking of all assigned drugs increase the chance of low cholesterol?", "label": "yes", "reasoning": "Let V2 = treatment assignment; V1 = unobserved confounders; X = drug taken; Y = cholesterol level.\nV1->X,V2->X,V1->Y,X->Y\nE[Y | do(X = 1)] - E[Y | do(X = 0)]\n[P(Y=1|V2=1)-P(Y=1|V2=0)]/[P(X=1|V2=1)-P(X=1|V2=0)]\nP(Y=1 | V2=0) = 0.59\nP(Y=1 | V2=1) = 0.67\nP(X=1 | V2=0) = 0.26\nP(X=1 | V2=1) = 0.69\n(0.67 - 0.59) / (0.69 - 0.26) = 0.20\n0.20 > 0", "rung": "2", "query_type": "ate", "graph_id": "IV", "story_id": "cholesterol", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.186047", "E_high": "0.186047", "R_low": "0.159091", "R_high": "0.214286", "defects": []}, "2301": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Gender has a direct effect on department competitiveness and admission status. Residency status has a direct effect on department competitiveness and admission status. Department competitiveness has a direct effect on admission status. Residency status is unobserved. For individuals who are not male, the probability of admission acceptance is 76%. For individuals who are male, the probability of admission acceptance is 68%. For individuals who are male, would it be more likely to see admission acceptance if the individual had not been male?", "label": "yes", "reasoning": "Let V2 = residency status; X = gender; V3 = department competitiveness; Y = admission status.\nX->V3,V2->V3,X->Y,V2->Y,V3->Y\nE[Y_{X = 1} - Y_{X = 0} | X = 1]\nP(Y=1|X=1) - P(Y=1|X=0)\nP(Y=1 | X=0) = 0.76\nP(Y=1 | X=1) = 0.68\n0.68 - 0.76 = -0.08\n-0.08 < 0", "rung": "3", "query_type": "ett", "graph_id": "arrowhead", "story_id": "gender_admission_state", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "-0.080000", "E_high": "-0.080000", "R_low": "-0.090000", "R_high": "-0.070000", "defects": []}, "160": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: The man in the room has a direct effect on room. The candle has a direct effect on room. For people not blowing out candles, the probability of dark room is 38%. For people who blow out candles, the probability of dark room is 74%. Will blowing out the candle increase the chance of dark room?", "label": "yes", "reasoning": "Let V2 = the candle; X = the man in the room; Y = room.\nX->Y,V2->Y\nE[Y | do(X = 1)] - E[Y | do(X = 0)]\nP(Y|X)\nP(Y=1 | X=0) = 0.38\nP(Y=1 | X=1) = 0.74\n0.74 - 0.38 = 0.36\n0.36 > 0", "rung": "2", "query_type": "ate", "graph_id": "fork", "story_id": "candle", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.360000", "E_high": "0.360000", "R_low": "0.350000", "R_high": "0.370000", "defects": []}, "4169": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Gender has a direct effect on smoking and lung cancer. Smoking has a direct effect on tar deposit. Tar deposit has a direct effect on lung cancer. Gender is unobserved. The overall probability of smoking is 47%. For nonsmokers, the probability of lung cancer is 48%. For smokers, the probability of lung cancer is 77%. Is lung cancer less likely than absence of lung cancer overall?", "label": "no", "reasoning": "Let V1 = gender; X = smoking; V3 = tar deposit; Y = lung cancer.\nV1->X,X->V3,V1->Y,V3->Y\nP(Y)\nP(Y | X=1)*P(X=1) + P(Y | X=0)*P(X=0)\nP(X=1) = 0.47\nP(Y=1 | X=0) = 0.48\nP(Y=1 | X=1) = 0.77\n0.47*0.77 - 0.53*0.48 = 0.62\n0.62 > 0", "rung": "1", "query_type": "marginal", "graph_id": "frontdoor", "story_id": "smoking_frontdoor", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.616300", "E_high": "0.616300", "R_low": "0.609850", "R_high": "0.622750", "defects": []}, "20875": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Zuph has a direct effect on rixq and xevu. Rixq has a direct effect on xevu. For those who are not zuph and are not rixq, the probability of xevu is 70%. For those who are not zuph and are rixq, the probability of xevu is 8%. For those who are zuph and are not rixq, the probability of xevu is 38%. For those who are zuph and are rixq, the probability of xevu is 100%. The overall probability of zuph is 27%. For those who are rixq, would it be more likely to see xevu if the individual was not rixq?", "label": "yes", "reasoning": "Let V1 = zuph; X = rixq; Y = xevu.\nV1->X,V1->Y,X->Y\nE[Y_{X = 1} - Y_{X = 0} | X = 1]\n\\sum_{V1=v} P(V1=v|X=1)*[P(Y=1|V1=v,X=1) - P(Y=1|V1=v, X=0)]\nP(Y=1 | V1=0, X=0) = 0.70\nP(Y=1 | V1=0, X=1) = 0.08\nP(Y=1 | V1=1, X=0) = 0.38\nP(Y=1 | V1=1, X=1) = 1.00\nP(V1=1) = 0.27\n0.73 * (0.08 - 0.70) + 0.27 * (1.00 - 0.38) = -0.33\n-0.33 < 0", "rung": "3", "query_type": "ett", "graph_id": "confounding", "story_id": "nonsense0", "reading_E": "undecidable", "reading_R": "undecidable", "reason": "missing P(V1|X=1)", "E_low": "-0.620000", "E_high": "0.620000", "R_low": "-0.630000", "R_high": "0.630000", "defects": ["source_missing_term: {\"label\": \"yes\", \"status\": \"NOT_COMPUTABLE\", \"reason\": \"MISSING_PREMISE\", \"recipe\": \"ett_backdoor\"}"]}, "548": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Season has a direct effect on sprinkler and weather. Weather has a direct effect on ground. Sprinkler has a direct effect on ground. The overall probability of rainy season is 48%. The probability of dry season and wet ground is 26%. The probability of rainy season and wet ground is 23%. Is the chance of wet ground smaller when observing rainy season?", "label": "no", "reasoning": "Let X = season; V3 = sprinkler; V2 = weather; Y = ground.\nX->V3,X->V2,V2->Y,V3->Y\nP(Y | X)\nP(X = 1, Y = 1)/P(X = 1) - P(X = 0, Y = 1)/P(X = 0)\nP(X=1=1) = 0.48\nP(Y=1, X=0=1) = 0.26\nP(Y=1, X=1=1) = 0.23\n0.23/0.48 - 0.26/0.52 = -0.00\n0.00 = 0", "rung": "1", "query_type": "correlation", "graph_id": "diamond", "story_id": "floor_wet", "reading_E": "contradict", "reading_R": "undecidable", "reason": "rounding band", "E_low": "-0.020833", "E_high": "-0.020833", "R_low": "-0.050646", "R_high": "0.009023", "defects": ["precision_conflict: {\"label\": \"no\", \"answer\": \"yes\", \"status\": \"ANSWER\", \"recipe\": \"correlation\"}"]}, "275": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: CEO has a direct effect on director and manager. Manager has a direct effect on employee. Director has a direct effect on employee. The overall probability of manager signing the termination letter is 86%. For managers who don't sign termination letters, the probability of employee being fired is 31%. For managers who sign termination letters, the probability of employee being fired is 70%. Is employee being fired more likely than employee not being fired overall?", "label": "yes", "reasoning": "Let V1 = CEO; V3 = director; X = manager; Y = employee.\nV1->V3,V1->X,X->Y,V3->Y\nP(Y)\nP(Y | X=1)*P(X=1) + P(Y | X=0)*P(X=0)\nP(X=1) = 0.86\nP(Y=1 | X=0) = 0.31\nP(Y=1 | X=1) = 0.70\n0.86*0.70 - 0.14*0.31 = 0.65\n0.65 > 0", "rung": "1", "query_type": "marginal", "graph_id": "diamondcut", "story_id": "firing_employee", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.645400", "E_high": "0.645400", "R_low": "0.638450", "R_high": "0.652350", "defects": ["source_alias_collision"]}, "9570": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: CEO has a direct effect on director and manager. Manager has a direct effect on employee. Director has a direct effect on employee. We know that CEO's decision to fire the employee causes manager not signing the termination letter and director signing the termination letter. manager signing the termination letter or director signing the termination letter causes employee being fired. We observed the CEO decides to retain the employee. Would the employee is fired if manager not signing the termination letter instead of manager signing the termination letter?", "label": "yes", "reasoning": "Let V1 = CEO; V3 = director; X = manager; Y = employee.\nV1->V3,V1->X,X->Y,V3->Y\nY_{X=0} = 1 | V1=0\nSolve for Y, given the evidence and the action\nV1 = 0\nX = V1\nV3 = not X\nY = X or V3\nY = 1 = 0 or 1\n1", "rung": "3", "query_type": "det-counterfactual", "graph_id": "diamondcut", "story_id": "firing_employee", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "1.000000", "E_high": "1.000000", "R_low": "", "R_high": "", "defects": ["source_alias_collision: [\"CEOs who fire employees\", \"if the manager had signed the termination letter\", \"if the manager had signed the termination letter instead of not signing the termination letter\"]", "source_equation_mismatch: the text says X = not V1, the reasoning field 'V1'"]}, "1179": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Vaccination status has a direct effect on vaccination reaction and getting smallpox. Getting smallpox has a direct effect on smallpox survival. Vaccination reaction has a direct effect on smallpox survival. For unvaccinated individuals, the probability of smallpox survival is 42%. For vaccinated individuals, the probability of smallpox survival is 54%. Will vaccination decrease the chance of smallpox survival?", "label": "no", "reasoning": "Let X = vaccination status; V3 = vaccination reaction; V2 = getting smallpox; Y = smallpox survival.\nX->V3,X->V2,V2->Y,V3->Y\nE[Y | do(X = 1)] - E[Y | do(X = 0)]\nP(Y=1|X=1) - P(Y=1|X=0)\nP(Y=1 | X=0) = 0.42\nP(Y=1 | X=1) = 0.54\n0.54 - 0.42 = 0.11\n0.11 > 0", "rung": "2", "query_type": "ate", "graph_id": "diamond", "story_id": "vaccine_kills", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.120000", "E_high": "0.120000", "R_low": "0.110000", "R_high": "0.130000", "defects": ["source_alias_collision"]}, "286": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: CEO has a direct effect on director and manager. Manager has a direct effect on employee. Director has a direct effect on employee. For CEOs who fire employees and managers who don't sign termination letters, the probability of employee being fired is 23%. For CEOs who fire employees and managers who sign termination letters, the probability of employee being fired is 57%. For CEOs who fire employees and managers who don't sign termination letters, the probability of employee being fired is 43%. For CEOs who fire employees and managers who sign termination letters, the probability of employee being fired is 79%. The overall probability of CEO's decision to fire the employee is 17%. Will manager signing the termination letter increase the chance of employee being fired?", "label": "yes", "reasoning": "Let V1 = CEO; V3 = director; X = manager; Y = employee.\nV1->V3,V1->X,X->Y,V3->Y\nE[Y | do(X = 1)] - E[Y | do(X = 0)]\n\\sum_{V1=v} P(V1=v)*[P(Y=1|V1=v,X=1) - P(Y=1|V1=v, X=0)]\nP(Y=1 | V1=0, X=0) = 0.23\nP(Y=1 | V1=0, X=1) = 0.57\nP(Y=1 | V1=1, X=0) = 0.43\nP(Y=1 | V1=1, X=1) = 0.79\nP(V1=1) = 0.17\n0.83 * (0.57 - 0.23) 0.17 * (0.79 - 0.43) = 0.35\n0.35 > 0", "rung": "2", "query_type": "ate", "graph_id": "diamondcut", "story_id": "firing_employee", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.343400", "E_high": "0.343400", "R_low": "0.333300", "R_high": "0.353500", "defects": ["source_alias_collision"]}, "4218": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Gender has a direct effect on smoking and lung cancer. Smoking has a direct effect on tar deposit. Tar deposit has a direct effect on lung cancer. Gender is unobserved. The overall probability of smoking is 72%. For nonsmokers, the probability of lung cancer is 40%. For smokers, the probability of lung cancer is 53%. Is lung cancer more likely than absence of lung cancer overall?", "label": "yes", "reasoning": "Let V1 = gender; X = smoking; V3 = tar deposit; Y = lung cancer.\nV1->X,X->V3,V1->Y,V3->Y\nP(Y)\nP(Y | X=1)*P(X=1) + P(Y | X=0)*P(X=0)\nP(X=1) = 0.72\nP(Y=1 | X=0) = 0.40\nP(Y=1 | X=1) = 0.53\n0.72*0.53 - 0.28*0.40 = 0.50\n0.50 > 0", "rung": "1", "query_type": "marginal", "graph_id": "frontdoor", "story_id": "smoking_frontdoor", "reading_E": "contradict", "reading_R": "contradict", "reason": "", "E_low": "0.493600", "E_high": "0.493600", "R_low": "0.487950", "R_high": "0.499250", "defects": ["source_arithmetic: {\"label\": \"yes\", \"answer\": \"no\", \"status\": \"ANSWER\", \"recipe\": \"marginal\"}"]}, "1491": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Appearance has a direct effect on fame. Talent has a direct effect on fame. The overall probability of attractive appearance is 58%. For people considered unattractive and are not famous, the probability of talent is 6%. For people considered unattractive and are famous, the probability of talent is 25%. For people considered attractive and are not famous, the probability of talent is 3%. For people considered attractive and are famous, the probability of talent is 16%. If we look at people who are famous, does the chance of talent decrease when attractive appearance?", "label": "yes", "reasoning": "Let Y = talent; X = appearance; V3 = fame.\nX->V3,Y->V3\nP(Y = 1 | X = 1, V3 = 1] - P(Y = 1 | V3 = 1)\nP(Y=1 | X=1, V3=1) - (P(X=1) * P(Y=1 | X=1, V3=1) + P(X=0) * P(Y=1 | X=0, V3=1))\nP(X=1) = 0.58\nP(Y=1 | X=0, V3=0) = 0.06\nP(Y=1 | X=0, V3=1) = 0.25\nP(Y=1 | X=1, V3=0) = 0.03\nP(Y=1 | X=1, V3=1) = 0.16\n0.16 - (0.58*0.16 + 0.42*0.25) = -0.02\n-0.02 < 0", "rung": "1", "query_type": "exp_away", "graph_id": "collision", "story_id": "celebrity", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "-0.037800", "E_high": "-0.037800", "R_low": "-0.042500", "R_high": "-0.033200", "defects": []}, "9760": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Education level has a direct effect on skill. Skill has a direct effect on salary. We know that college degree or higher causes low skill level, and we know that high skill level causes low salary. Would the employee has a high salary if high school degree or lower instead of college degree or higher?", "label": "no", "reasoning": "Let X = education level; V2 = skill; Y = salary.\nX->V2,V2->Y\nY_{X=0} = 1 | \nSolve for Y, given the evidence and the action\nV2 = not X\nY = not V2\nY = [0] = not 1\n0", "rung": "3", "query_type": "det-counterfactual", "graph_id": "chain", "story_id": "college_salary", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "0.000000", "E_high": "0.000000", "R_low": "", "R_high": "", "defects": []}, "3542": {"prompt": "Imagine a self-contained, hypothetical world with only the following conditions, and without any unmentioned factors or causal relationships: Gender has a direct effect on treatment and recovery. Treatment has a direct effect on recovery. Method 1: We look directly at how treatment correlates with recovery in general. Method 2: We look at this correlation case by case according to gender. To understand how treatment affects recovery, is it more correct to use the Method 1 than Method 2?", "label": "no", "reasoning": "nan\nnan\nnan\nnan\nnan\nnan\nnan", "rung": "2", "query_type": "backadj", "graph_id": "confounding", "story_id": "simpson_drug", "reading_E": "agree", "reading_R": "agree", "reason": "", "E_low": "", "E_high": "", "R_low": "", "R_high": "", "defects": []}}, "query_types": {"nde": 316, "ate": 1422, "marginal": 1580, "nie": 790, "backadj": 1580, "ett": 1264, "correlation": 1422, "exp_away": 158, "collider_bias": 158, "det-counterfactual": 1422}, "rungs": {"3": 3792, "2": 3160, "1": 3160}, "totals": {"E": {"agree": 9952, "contradict": 122, "undecidable": 38}, "R": {"agree": 9554, "undecidable": 532, "contradict": 26}}};
+const QA = [{"group": "Наивные", "items": [{"n": 1, "q": "Зачем проверять синтетический набор? Программа ведь не ошибается.", "a": "Программа не устаёт, но может ошибаться систематически: в формуле, в шаблоне фразы, в округлении. Такая ошибка повторяется в сотнях задач. В CLadder до нас уже нашли ошибку генератора с перемножением маргиналов [7]. Мы нашли дефекты, которые видны только при сверке с текстом (§2, стр. 45)."}, {"n": 2, "q": "Что такое «эталонный ответ» и почему он важен?", "a": "Это правильный ответ, с которым сравнивают ответ модели. Из таких сравнений складывается точность, а по точности строят рейтинги. Если эталон неверен или не следует из условия, точность измеряет не то (§1, стр. 21)."}, {"n": 3, "q": "5 % — разве это много?", "a": "В статьях о CLadder модели отличаются друг от друга на единицы пунктов. Например, GPT-4 даёт 62,03 %, с CausalCoT — 70,40 % (стр. 23). Даже решатель, который считает буквально по тексту, теряет на таких задачах в среднем 1,39 пункта (стр. 213). При подсчёте только по решаемым задачам порядок трёх проверенных моделей не меняется (стр. 215)."}, {"n": 4, "q": "Почему не написать авторам CLadder?", "a": "Исследователь, нашедший ошибку генератора, открыл issues #15 и #16 в сентябре 2026 года. Когда мы готовили статью, публичного ответа не было; на 03.12 обе issues открыты, комментариев нет (стр. 45). Наши вердикты публичны, их можно использовать без участия авторов."}, {"n": 5, "q": "Модели от этого становятся хуже?", "a": "Модели не становятся хуже — искажается измерение. На задачах, где текст не определяет ответ, точность всех трёх моделей ниже, чем на решаемых, на 3,8–14,0 пункта (стр. 215, табл. 5). Если считать только решаемое подмножество, точность растёт на 0,20–0,74 пункта, рейтинг тот же."}]}, {"group": "Научная постановка", "items": [{"n": 6, "q": "Почему два прочтения, E и R, а не одно?", "a": "Промпт называет условия «замкнутым миром», то есть их можно читать буквально (E). Но в промпте указаны округлённые проценты, а генератор считает метку по неокруглённым параметрам (R) (§3.1–3.2, стр. 51, 59). E показывает, что видит модель, которая верит тексту. R отделяет противоречия, которые объясняются одним только округлением. Поэтому даём оба."}, {"n": 7, "q": "Не завышает ли интервальный тест число задач, где текст не определяет ответ?", "a": "Завышает, и мы это измерили. Брус округления строится по каждому числу отдельно, а вершина бруса не обязана соответствовать одной байесовской сети. Поэтому для 493 задач из полосы округления мы искали на графе задачи две байесовские сети с разными ответами. Нашли и точно проверили 420. Ещё 41 задача однозначна, 32 — пограничные. Итог: от 459 до 532 задач (§5.1, стр. 157, табл. 3)."}, {"n": 8, "q": "«Не определено текстом» и «неидентифицируемо» — это одно и то же?", "a": "Нет. Идентифицируемость касается значения эффекта при данном режиме наблюдения (§4.5). Вердикт касается только ответа да/нет, то есть знака относительно порога. Пример: в 106 задачах ETT значение из текста не вычисляется, но знак, а с ним и ответ, текст определяет (§5.4, стр. 187)."}, {"n": 9, "q": "Что не так с ETT на графе `confounding`?", "a": "Формуле нужна P(V1 | X = 1), а в промпте только P(V1) и условные вероятности исхода. Метки при этом верны: все 158 совпадают с истинным ETT модели генератора. Дефект в тексте. Ответ всё равно определён, если два частных эффекта одного знака: так в 23 задачах, где они равны, и ещё в 106. В 29 знаки разные, и ответ не выводится (§5.2, стр. 171–173)."}, {"n": 10, "q": "Почему вы не называете это ошибками разметки?", "a": "Потому что в основном это не так. Главная причина — близость к порогу, скрытая округлением, а не неверная метка (стр. 239). Устойчивых противоречий 26. В остальных случаях метка может быть верной для генератора, но не следовать из того, что видит модель."}, {"n": 11, "q": "А `arrowhead` и наборы корректировки? Там «agrees» значит «верно»?", "a": "Нет: там «agrees» значит «совпадает с формулой или правилом бенчмарка». В 316 задачах NDE/NIE на `arrowhead` формула использует распределения ненаблюдаемой V2, хотя V2 прямо влияет на исход. В 474 задачах о наборе корректировки бенчмарк иногда разрешает корректировать по ненаблюдаемой переменной (§5.4, стр. 201–203). Эти случаи показывает анализ идентификации, а не вердикты."}, {"n": 12, "q": "Как это соотносится с issue #15 и работой Clarke et al.?", "a": "Issue #15 сверяет метки со скрытыми параметрами генератора. Мы сверяем с текстом, который видит модель, по всем 10 типам вопросов. Из наших 26 противоречий 18 приходятся на семейства, затронутые ошибкой из #15, а 8 этим механизмом не объясняются (§5.5, стр. 207). Clarke et al. [16] изучают, что вообще измеряет точность на CLadder; верность эталонов они не проверяют (стр. 45)."}, {"n": 13, "q": "Переносится ли метод на другие бенчмарки?", "a": "Может подойти, если выполнены два условия: ответ считается по формуле из указанных в тексте чисел, и текст связан с параметрами генератора. На практике нужны формула, правило печати чисел (оно даёт допуск) и сопоставление текста со структурой (§6, стр. 233). Внешнего эталона может не быть: для ETT, естественных эффектов и контрфактов его нет (стр. 235). Ближайший аналог — аудит MedCalc-Bench, там агенты-LLM и допуск ±5 % (§2, стр. 43)."}, {"n": 14, "q": "Если для 41 задачи ответ однозначен, почему верхняя граница 532, а не 491?", "a": "532 — результат первого интервального теста R; статья публикует его как верхнюю оценку (стр. 157). Уточнение по таблице 3 делит 493 задачи полосы округления: в 420 предъявлены две сети с разными ответами, в 41 ответ один на всём брусе, в 32 второй ответ возникает только на краю. Если вычесть 41, остаётся не больше 491: 459 доказанных и 32 пограничных. В статье это число не выводится, поэтому на сцене 532 — результат первого теста, а 459 — доказанная нижняя граница."}, {"n": 15, "q": "Во всех ли 459 задачах есть два корректных ответа, «да» и «нет»?", "a": "Нет. Пара сетей с противоположными ответами предъявлена для 420 задач полосы округления. В 30 задачах в тексте нет нужной вероятности, в 9 знаменатель формулы равен нулю. В этих 39 задачах ответ не выводится из текста по другой причине, и пара сетей не нужна (§4.3, §5.1, стр. 157)."}, {"n": 16, "q": "Может ли модель набрать больше 98,61 %? Не опровергнет ли это аудит?", "a": "Может, и аудит это не опровергнет. 98,61 % — ожидаемая точность одной стратегии: считать буквально по указанным числам и угадывать в 38 задачах, где буквального ответа нет (стр. 213). Модель может пользоваться закономерностями генератора и совпадать с меткой чаще. Аудит говорит не о том, сколько можно набрать, а о том, какие ответы следуют из условия."}, {"n": 17, "q": "Можно ли считать брус округления многообразием?", "a": "Формально да: произведение отрезков — многообразие с краем, а в гладком смысле — многообразие с углами. Но для метода важны именно углы. Формулы CLadder при ненулевом знаменателе монотонны по каждой вероятности, поэтому крайние значения разности лежат в вершинах бруса, и перебор вершин даёт точный диапазон (§4.3, стр. 91). В интервальном анализе такой объект называют box, отсюда «брус». Искривлённым может быть другое множество — параметры сети, у которых указанные вероятности попадают в брус; в статье его не описывают, а только предъявляют в нём две точки (стр. 157)."}]}, {"group": "Программная и алгоритмическая реализация", "items": [{"n": 18, "q": "Почему точные дроби, а не числа с плавающей точкой?", "a": "Ответ — сравнение с порогом, и в спорных задачах значение отстоит от него на тысячные. Задача 548: истинное значение генератор печатает как «−0,00» (стр. 155). Плавающая точка может перевернуть знак, а рациональная арифметика — нет. Поэтому «на пороге» и «рядом с порогом» различаются строго."}, {"n": 19, "q": "Как вы получаете точный диапазон по брусу округления?", "a": "Все формулы CLadder полилинейны или дробно-линейны по каждой вероятности. При ненулевом знаменателе такая функция монотонна по каждой переменной отдельно, значит, экстремумы лежат в вершинах бруса округления. Перебор вершин даёт точный диапазон, а не оценку сверху (§4.3, стр. 91). Если знаменатель может обнулиться внутри бруса, задача считается нерешаемой: такой случай был один (стр. 93). Это не те 9 задач, где знаменатель равен нулю (стр. 138)."}, {"n": 20, "q": "Как условия связаны с текстом? Вы ведь берёте их из полей записи.", "a": "Описание графа должно дословно совпасть с одной моделью из метаданных генератора. Каждая фраза с вероятностью должна совпасть с посылкой по значению и формулировке, и каждая посылка должна быть в тексте (§4.1, стр. 73). Так сопоставлена 10 031 задача; остальные 81 — задачи с противоречивым уравнением. В 127 из сопоставленных значение переменной восстановлено по порядку строк в пояснении, которого модель не видит (стр. 183). «Совпадает» здесь значит «совпадает с рецептом бенчмарка», а не «причинно верно»: это отдельная тема (вопрос 11)."}, {"n": 21, "q": "Как проверяли сам решатель?", "a": "Четырьмя способами (§4.4, стр. 99–113):\n- рецепты совпали с формулами генератора на 6 627 задачах;\n- значения совпали с pgmpy до 10⁻⁹ на 27 парах «граф — тип»;\n- идентифицируемость совпала с y0;\n- решатель отклонил все внесённые в промпт искажения: удаление вероятности (6 952 случая), сдвиг числа на 7 пунктов (6 952) и разворот ребра (10 031).\n\nДва полных прогона дали побайтно одинаковые отчёты."}, {"n": 22, "q": "Как найдены сети-свидетели и можно ли им верить?", "a": "Пару параметризаций одной байесовской сети ищем численной оптимизацией (numpy и scipy, только поиск). Найденную пару затем проверяем в точных дробях: все указанные вероятности сети лежат в брусе округления, ответы по разные стороны порога (§5.1, стр. 157; артефакт `scripts/single_model.py`). Поиск может не найти пару, поэтому 420 — оценка снизу."}, {"n": 23, "q": "Почему температура 0 и один прогон на вопрос? Это не случайность?", "a": "Задача была не сравнить модели, а измерить разрыв между решаемыми и нерешаемыми по тексту задачами. Для этого хватает одного прогона на каждый из 10 112 вопросов; у каждой доли есть 95-процентный интервал Уилсона (табл. 5). Ограничения названы в статье: один формат промпта, одна выборка, три модели. Платный API при повторе может ответить чуть иначе, поэтому ответы выложены в том виде, в каком получены (стр. 235)."}, {"n": 24, "q": "Как это воспроизвести и сколько стоило?", "a": "Код, вердикты, исправленные записи и ответы моделей лежат на github.com/MYGEORGI/cladder-audit, релиз v1.1, коммит ae66493, лицензии MIT и CC BY 4.0 (стр. 241). Данные CLadder скачиваются с проверкой SHA-256. Аудит не требует платных вызовов. Опрос трёх моделей по всем вопросам стоил около 4,5 доллара (точно 4,51 по `artifact/results/model_eval_summary.json`; в статье этой цифры нет)."}, {"n": 25, "q": "Можно ли по трём числам на карточках задачи 548 убедиться, что за ними стоит полная сеть?", "a": "Не полностью. По трём числам можно пересчитать Δ и проверить, что они округляются до чисел условия. Полный сертификат — параметры всей сети на графе задачи, включая ненаблюдаемые вершины. Свидетели статьи для всех 420 задач лежат в артефакте (§5.1, стр. 157; `scripts/single_model.py`, `single_model.json`); для задачи 548 их числа стоят на краях интервалов. Сети с карточек ролика — дополнительная проверка для доклада: числа строго внутри интервалов, расчёт в точных дробях скриптом `interior548.py`. В релиз v1.1 этот скрипт не входит; можем показать его после доклада."}, {"n": 26, "q": "Доказывает ли разрыв в 14 пунктов у Qwen3-32B, что точность испортило именно округление?", "a": "Нет. Измерена разница точности на двух подмножествах задач, а они различаются и составом: например, среди вопросов о корреляции нерешаемых особенно много. Каждый вопрос задан один раз и в одном формате промпта (стр. 215, 235). Поэтому 14,0 пункта — наблюдаемый разрыв для этой модели и этого прогона, а не причинный эффект округления."}, {"n": 27, "q": "Использовали ли вы языковые модели в самом аудите?", "a": "Нет. Вердикты выносит детерминированная программа: она разбирает условие, выбирает формулу и считает в точных дробях с учётом округления; сети-свидетели тоже проверяются точной арифметикой (§2, стр. 43). Этим аудит и отличается от аудита MedCalc-Bench, где работали агенты-LLM с голосованием. Три языковые модели появляются только во втором опыте: им задали те же вопросы, чтобы измерить, во что дефекты обходятся при оценке (стр. 215)."}, {"n": 28, "q": "А причинный граф в CauGRAG помогает?", "a": "Пока не показано. В первом эксперименте вариант с причинной разметкой ответил не лучше, чем поиск по документам, и хуже, чем тот же граф без разметки, в основном потому, что чаще отказывался отвечать. Во втором эксперименте этот разрыв не повторился. Это отдельная работа, в статье её нет. Не говорить «проиграл» и «варианты равны»: там «не различимо», границ эквивалентности не вводили."}, {"n": 29, "q": "Что за 4 367 из 9 846?", "a": "Это проверка внесёнными ошибками: мы перевернули метку у 9 846 задач, где решатель на предварительной проверке согласился с меткой, и повторили сравнение. Первая версия разбора относила расхождения к ошибкам печати в поле `reasoning` и пропускала внесённые ошибки: у 4 367 задач цепочка расчёта в этом поле печатно несогласована. Поэтому вердикты выводятся только из текста, а поле объяснения нельзя брать как эталонную цепочку рассуждений без проверки (стр. 111, 227). Это не доля ошибочных меток."}]}];
+const SIMPLE_QA = {"27": "Нет. Проверял не искусственный интеллект, а обычная программа с точной арифметикой. Модели мы потом только экзаменовали на тех же задачах.", "17": "Формально да, но это слишком сложное слово для простой вещи. Брус — прямоугольник, только во многих измерениях, и ответ ищут в его углах.", "14": "Первый тест — грубое сито, через него прошло 532 задачи. Потом каждую проверили точнее: 41 оказалась однозначной, в 420 оба ответа показаны живыми примерами, а 32 дают второй ответ, только если значение лежит ровно на пороге в углу бруса. Поэтому вилка по статье — от 459 до 532, а 532 — верхняя оценка сита. Если вычесть 41 однозначную задачу, верхний край — 491 (наш вывод из табл. 3, в статье этого числа нет).", "15": "В 420 задачах оба ответа показаны на примерах. В остальных 39 ответа нет по другой причине: задача не досказана — не хватает числа или формула делит на ноль.", "16": "98,61 % — оценка для ученика, который верит цифрам задачи. Ученик, знающий привычки составителя, наберёт больше, но не потому, что лучше рассуждает.", "25": "Три числа на карточке — витрина. За ними стоит вся таблица вероятностей сети. Сети статьи лежат в открытом архиве. Сети с карточек ролика посчитаны отдельным скриптом для доклада; скрипт можно показать.", "26": "На «мутных» задачах модель ошибается чаще. Но эти задачи отличаются и типом вопроса, поэтому вина именно округления не доказана.", "6": "«Буквально» — как написано. «С округлением» — помня, что за «48 %» могло стоять и 47,6 %. Смотрим обоими способами, чтобы увидеть, где спор решает одно округление.", "7": "Сначала мы считали грубо: каждое округлённое число двигали отдельно, будто числа не связаны. Так получилось 532 задачи. Это верхняя оценка: часть таких сочетаний не даёт ни одна настоящая модель мира. Потом для каждой подозрительной задачи искали две настоящие модели мира на одном графе — два набора чисел, которые после округления оба дают числа текста, а ответы у них разные. Нашли для 420. Ещё 30 задач нерешаемы, потому что в тексте нет нужной вероятности, и 9 — из-за деления на ноль. 420 + 30 + 9 = 459 — это пол. Правда лежит между 459 и 532: ниже нельзя, потому что 459 доказаны; выше нельзя, потому что остальные задачи решаемы даже при грубом счёте.", "8": "Не знать точного числа и не знать ответа «да/нет» — разные вещи. Можно не знать точную цену товара, но знать, что он дороже 100 рублей.", "9": "Пусть эффект лечения считают отдельно в двух группах, например у молодых и у пожилых (V1 = 0 и V1 = 1). Для ETT нужно знать состав тех, кто лечение получил: сколько среди них молодых и сколько пожилых, то есть P(V1 | X = 1). В тексте есть только доля пожилых среди всех людей, P(V1). Если лекарство помогает в обеих группах, любое смешение групп даёт «помогает», и ответ ясен. Если молодым помогает, а пожилым вредит, итог зависит от того, кого среди лечившихся больше. Этой строчки нет, остаётся гадать. Так в 29 задачах (с учётом округления — в 30).", "10": "Ответ в ключе задачника верный, но в условии потерялась одна циферка.", "11": "«Совпадает» значит «совпадает с ключом задачника». Если ключ построен на спорной формуле, совпадение ещё не доказывает правоту.", "12": "Предыдущий проверяющий сверял ответы с черновиком автора, мы — с тем, что видит ученик. Часть находок у нас общая, часть новая.", "13": "Да, если ответ считается по формуле из чисел в тексте: медицинские калькуляторы, физика, финансы. Нужны формула, правило округления и сверка текста.", "18": "Компьютер считает десятичные дроби с крошечной погрешностью. Когда ответ висит на волоске от нуля, она может превратить «да» в «нет». Обыкновенные дроби вроде 95/31178 считаются без погрешности.", "19": "Представьте склон без горбов и ям. Если формула по каждому числу только растёт или только падает, её самое большое и самое маленькое значения стоят в углах бруса округления, а не где-то внутри. У трёх чисел у бруса 8 углов: достаточно посчитать формулу в восьми точках, а не в миллионах. Проверили углы — и знаем весь диапазон точно. Если по какому-то числу формула сначала растёт, а потом падает, правило не работает. В CLadder такой случай один: знаменатель может обратиться в ноль внутри бруса округления, и задача считается нерешаемой.", "20": "Условие мы берём из служебных полей, но потом сверяем его с текстом слово в слово. Если текст говорит иначе, задачу отбрасываем.", "21": "Мы проверили самого проверяющего четырьмя способами. Сверили его формулы с формулами генератора CLadder, который пишет своё решение в поле reasoning: совпало на всех 6 627 задачах, где формулу генератора удалось однозначно разобрать (из 6 952 числовых). Сравнили с чужими программами: pgmpy считает вероятности в байесовских сетях, y0 проверяет, можно ли вычислить эффект по графу; результаты совпали. Нарочно портили задачи: стирали фразу с вероятностью, сдвигали одно число на 7 процентных пунктов, разворачивали стрелку графа. Решатель заметил каждую порчу: 6 952 из 6 952, 6 952 из 6 952 и 10 031 из 10 031. Наконец, переворачивали ответы в ключе, и каждая решаемая задача становилась противоречием. Два полных прогона дали отчёты, одинаковые до байта.", "22": "Компьютер подбирает две модели мира, а потом точная арифметика проверяет найденную пару. Перепроверить это доказательство может любой.", "23": "Мы не устраивали гонку моделей, а мерили, насколько им труднее на спорных задачах. Для этого хватает одного ответа на вопрос.", "24": "Всё лежит на GitHub. Повторить проверку можно бесплатно; опрос трёх моделей стоил около 4,5 доллара."};
+const NS = "http://www.w3.org/2000/svg";
+const fmt = (x, d=0) => x.toLocaleString("ru-RU", {minimumFractionDigits:d, maximumFractionDigits:d}).replace("-","−");
+function el(tag, attrs={}, parent){ const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e; }
+function txt(parent,x,y,s,opt={}){ const t=el("text",Object.assign({x,y,"font-size":14,fill:"#1c1f24"},opt),parent); t.textContent=s; return t; }
+const VERD = {agree:"совпадает", contradict:"противоречит", undecidable:"не определяет ответ"};
+const QTRU = {marginal:"маргинальная вероятность", correlation:"корреляция", exp_away:"explaining away", ate:"ATE", backadj:"набор для поправки", collider_bias:"смещение коллайдера", ett:"ETT", nde:"NDE", nie:"NIE", "det-counterfactual":"детерм. контрфакт"};
+
+/* --- состав набора --- */
+(function(){
+  const s=document.getElementById("rungChart"); const r=DATA.rungs; const tot=10112; let x=10;
+  const col={"1":"#2f6db5","2":"#3f8a3a","3":"#6b4fa3"}; const nm={"1":"ассоциация","2":"вмешательство","3":"контрфакт"};
+  ["1","2","3"].forEach(k=>{ const w=r[k]/tot*440; el("rect",{x,y:20,width:w-2,height:40,fill:col[k],rx:4},s); txt(s,x+6,46,fmt(r[k]),{fill:"#fff","font-weight":700}); txt(s,x+4,80,"ступень "+k,{"font-size":12}); txt(s,x+4,96,nm[k],{"font-size":12,fill:"#5b6370"}); x+=w; });
+  const q=document.getElementById("qtChart"); const qt=Object.entries(DATA.query_types).sort((a,b)=>b[1]-a[1]); const mx=qt[0][1];
+  qt.forEach(([k,v],i)=>{ const y=8+i*25; txt(q,0,y+14,QTRU[k]||k,{"font-size":12}); el("rect",{x:170,y,width:v/mx*230,height:18,fill:"#9dbbe0",rx:3},q); txt(q,175+v/mx*230,y+14,fmt(v),{"font-size":12}); });
+})();
+
+/* --- галерея графов --- */
+const LAYOUT = {
+  chain:{X:[40,90],V2:[150,90],Y:[260,90]},
+  collision:{X:[50,40],Y:[250,40],V3:[150,140]},
+  confounding:{V1:[150,35],X:[50,140],Y:[250,140]},
+  diamond:{X:[40,90],V2:[150,30],V3:[150,150],Y:[260,90]},
+  diamondcut:{V1:[40,90],X:[150,30],V3:[150,150],Y:[260,90]},
+  fork:{X:[50,40],V2:[250,40],Y:[150,140]},
+  frontdoor:{V1:[150,30],X:[40,140],V3:[150,140],Y:[260,140]},
+  IV:{V2:[40,140],V1:[200,30],X:[120,140],Y:[260,140]},
+  mediation:{X:[40,140],V2:[150,35],Y:[260,140]},
+  arrowhead:{X:[40,140],V2:[260,30],V3:[150,85],Y:[260,140]}
+};
+const HIDDEN = {IV:["V1"], frontdoor:["V1"], arrowhead:["V2"]};
+const GEX = {chain:["1677","9760"], collision:["1507","1491"], confounding:["20875","3542"], diamond:["548"], diamondcut:["9570","286"], fork:["160"], frontdoor:["4169","4218"], IV:["1587"], mediation:["4"], arrowhead:["2301"]};
+const GIST = {
+ "4":"Муж и жена ставят будильник. Если не считать путь через жену, повышает ли муж шанс звонка? (NDE)",
+ "1507":"Среди знаменитостей корреляция внешности и таланта −0,27. Значит ли это, что внешность не влияет на талант? (смещение коллайдера: отбор по славе создаёт ложную связь)",
+ "1491":"Среди знаменитых: снижается ли шанс таланта при привлекательной внешности? (explaining away)",
+ "1677":"Образование → навык → зарплата. Влияет ли образование на зарплату через навык? (NIE)",
+ "9760":"Детерминированный контрфакт: была бы высокая зарплата при другом образовании? Решается по уравнениям, без чисел.",
+ "20875":"Бессмысленная история (zuph, rixq, xevu). ETT: в промпте нет P(V1 | X=1), частные эффекты разных знаков — текст не определяет ответ.",
+ "3542":"Какой метод вернее: смотреть корреляцию в целом или по полу? Вопрос о наборе для поправки, решается по графу.",
+ "548":"Сезон → поливалка и погода → мокрая земля. Корреляция у самого порога: буквально «да», метка «нет», в пределах округления — оба ответа.",
+ "9570":"Контрфакт на diamondcut: текст говорит «решение уволить ⇒ менеджер не подписывает» (X = не V1), а поле reasoning — X = V1. Ответ от этого не меняется.",
+ "286":"ATE на diamondcut: фраза «CEOs who fire employees» стоит и для V1=0, и для V1=1. Какое значение имеется в виду, видно только по порядку строк в reasoning.",
+ "160":"Свеча и человек влияют на темноту в комнате. Увеличит ли задувание свечи шанс темноты? (ATE)",
+ "4169":"Курение → смола → рак; пол не наблюдается. Рак менее вероятен, чем его отсутствие? (маргинальная вероятность)",
+ "4218":"Устойчивое противоречие: 0,72·0,53 + 0,28·0,40 < 0,5 при любом округлении, а метка «да». Поле reasoning печатает «0,50 > 0».",
+ "1587":"Инструментальная переменная: назначение лечения → приём препарата → холестерин. Увеличит ли приём шанс низкого холестерина? (ATE через отношение Вальда)",
+ "2301":"Пол → конкурс отделения → поступление; резидентство не наблюдается. ETT: были бы шансы выше, если бы не мужчина?"
+};
+function drawGraph(svg, g, w=300, h=180){
+  svg.setAttribute("viewBox",`0 0 ${w} ${h}`); svg.innerHTML="";
+  const defs=el("defs",{},svg); const m=el("marker",{id:"ar-"+g,viewBox:"0 0 10 10",refX:9,refY:5,markerWidth:6,markerHeight:6,orient:"auto"},defs); el("path",{d:"M0,0L10,5L0,10z",fill:"#2f6db5"},m);
+  const L=LAYOUT[g], R=19;
+  DATA.graphs[g].forEach(([a,b])=>{ const [x1,y1]=L[a],[x2,y2]=L[b]; const dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy); el("line",{x1:x1+dx/d*R,y1:y1+dy/d*R,x2:x2-dx/d*(R+3),y2:y2-dy/d*(R+3),stroke:"#2f6db5","stroke-width":2.2,"marker-end":`url(#ar-${g})`},svg); });
+  for(const n in L){ const [x,y]=L[n]; const hid=(HIDDEN[g]||[]).includes(n); el("circle",{cx:x,cy:y,r:R,fill:n==="X"?"#fbead6":n==="Y"?"#e3f1e1":"#fff",stroke:"#2f6db5","stroke-width":2,"stroke-dasharray":hid?"4 3":"none"},svg); txt(svg,x,y+5,n,{"text-anchor":"middle","font-weight":700}); }
+}
+(function(){
+  const gal=document.getElementById("gallery");
+  Object.keys(LAYOUT).forEach(g=>{
+    const b=document.createElement("button"); b.className="gbtn"; b.dataset.g=g;
+    const svg=document.createElementNS(NS,"svg"); svg.setAttribute("width","100%"); svg.setAttribute("height","90"); drawGraph(svg,g);
+    const c=DATA.per_graph[g]; b.appendChild(svg);
+    b.insertAdjacentHTML("beforeend",`<b>${g}</b><small>${fmt(c.n)} задач · не опр. ${fmt(c["R:undecidable"]||0)} · против. ${fmt(c["R:contradict"]||0)}</small>`);
+    b.onclick=()=>showGraph(g); gal.appendChild(b);
+  });
+  showGraph("diamond");
+})();
+function chip(v){ return `<span class="chip c-${v}">${VERD[v]}</span>`; }
+function showGraph(g){
+  document.querySelectorAll(".gbtn").forEach(b=>b.classList.toggle("on",b.dataset.g===g));
+  const box=document.getElementById("exampleBox"); const c=DATA.per_graph[g];
+  const qts=Object.entries(c).filter(([k])=>k.startsWith("q:")).map(([k,v])=>`${QTRU[k.slice(2)]||k.slice(2)} ${fmt(v)}`).join(" · ");
+  let h=`<div class="card"><h4>Граф ${g}: ${fmt(c.n)} задач</h4><p class="src">Рёбра: ${DATA.graphs[g].map(e=>e.join("→")).join(", ")}. Типы: ${qts}.</p><p class="src">Прочтение R: совпадает ${fmt(c["R:agree"]||0)}, противоречит ${fmt(c["R:contradict"]||0)}, не определяет ответ ${fmt(c["R:undecidable"]||0)}.</p></div>`;
+  (GEX[g]||[]).forEach(id=>{ const e=DATA.examples[id]; if(!e) return;
+    const rng = e.R_low!=="" ? `<p class="src">Значение формулы: буквально [${e.E_low}; ${e.E_high}], в пределах округления [${e.R_low}; ${e.R_high}].</p>` : "";
+    const df = e.defects.length ? `<p class="src">Отметки артефакта: ${e.defects.map(d=>d.split(":")[0]).join(", ")}.</p>` : "";
+    h+=`<div class="card" style="margin-top:10px"><h4>Задача ${id} · ${QTRU[e.query_type]||e.query_type} · ступень ${e.rung} · история <code>${e.story_id}</code></h4><p>${GIST[id]||""}</p><div class="prompt">${e.prompt.replace(/</g,"&lt;")}</div><p>Метка: <b>${e.label==="yes"?"да":"нет"}</b> · E: ${chip(e.reading_E)} · R: ${chip(e.reading_R)} ${e.reason?"· причина: "+e.reason:""}</p>${rng}${df}</div>`; });
+  box.innerHTML=h;
+}
+
+/* --- задача 548 --- */
+(function(){
+  document.getElementById("p548").textContent = DATA.examples["548"].prompt;
+  const sp=document.getElementById("sp"),sa=document.getElementById("sa"),sb=document.getElementById("sb");
+  const ax=document.getElementById("axis548"); const X0=-0.06,X1=0.02; const sx=v=>40+(v-X0)/(X1-X0)*820;
+  el("line",{x1:40,y1:70,x2:860,y2:70,stroke:"#999","stroke-width":2},ax);
+  el("rect",{x:sx(-0.0506),y:58,width:sx(0)-sx(-0.0506),height:24,fill:"#fbead6"},ax);
+  el("rect",{x:sx(0),y:58,width:sx(0.0090)-sx(0),height:24,fill:"#e3f1e1"},ax);
+  [-0.06,-0.05,-0.04,-0.03,-0.02,-0.01,0,0.01,0.02].forEach(v=>{ el("line",{x1:sx(v),y1:64,x2:sx(v),y2:76,stroke:"#999"},ax); txt(ax,sx(v),100,fmt(v,2),{"text-anchor":"middle","font-size":13,fill:"#5b6370"}); });
+  el("line",{x1:sx(0),y1:30,x2:sx(0),y2:90,stroke:"#b3362f","stroke-width":3},ax); txt(ax,sx(0)+6,28,"порог 0",{fill:"#b3362f","font-weight":700,"font-size":13});
+  txt(ax,sx(-0.0506),122,"−0,0506",{"text-anchor":"middle","font-size":12}); txt(ax,sx(0.009),122,"+0,0090",{"text-anchor":"middle","font-size":12});
+  txt(ax,sx(-0.03),50,"«да» (Δ < 0)",{"text-anchor":"middle","font-size":13,fill:"#c46a12"}); txt(ax,sx(0.0045)+28,50,"«нет»",{"font-size":13,fill:"#3f8a3a"});
+  const dot=el("circle",{cy:70,r:9,fill:"#2f6db5",stroke:"#fff","stroke-width":2},ax);
+  function upd(){ const p=+sp.value,a=+sa.value,b=+sb.value; const d=b/p-a/(1-p);
+    document.getElementById("op").textContent=fmt(p*100,2)+" %"; document.getElementById("oa").textContent=fmt(a*100,2)+" %"; document.getElementById("ob").textContent=fmt(b*100,2)+" %";
+    dot.setAttribute("cx",sx(Math.max(X0,Math.min(X1,d))));
+    const ans=d<0?"да":"нет"; const el2=document.getElementById("ans548"); el2.textContent=`Δ = ${d>=0?"+":""}${fmt(d,4)} → ответ «${ans}» ${ans==="нет"?"(совпадает с меткой)":"(противоречит метке «нет»)"}`; el2.style.color=d<0?"#c46a12":"#3f8a3a";
+    const mf=(n,d)=>`<mfrac><mn>${n}</mn><mn>${d}</mn></mfrac>`;
+    document.getElementById("f548").innerHTML=`<math display="block"><mi>Δ</mi><mo>=</mo>${mf(fmt(b,4),fmt(p,4))}<mo>−</mo>${mf(fmt(a,4),fmt(1-p,4))}<mo>=</mo><mn>${fmt(b/p,4)}</mn><mo>−</mo><mn>${fmt(a/(1-p),4)}</mn></math>`; }
+  [sp,sa,sb].forEach(s=>s.oninput=upd);
+  document.querySelectorAll("#s-548 .tabs button").forEach(btn=>btn.onclick=()=>{ const [p,a,b]=btn.dataset.set.split(","); sp.value=p; sa.value=a; sb.value=b; upd(); });
+  upd();
+})();
+
+/* --- таблица 1 --- */
+(function(){
+  const s=document.getElementById("t1"); const T=DATA.totals; const rows=[["E, буквально",T.E],["R, с округлением",T.R]];
+  const col={agree:"#9fd09a",contradict:"#e58b84",undecidable:"#f2b46d"};
+  rows.forEach(([nm,t],i)=>{ const y=10+i*65; txt(s,0,y+26,nm,{"font-weight":700}); let x=170;
+    ["agree","contradict","undecidable"].forEach(k=>{ const v=t[k]||0; let w=v/10112*700; if(k!=="agree") w=Math.max(w,4);
+      el("rect",{x,y,width:w,height:38,fill:col[k]},s); x+=w; });
+    const ag=t.agree||0; txt(s,180,y+25,`совпадает ${fmt(ag)} (${fmt(ag/101.12,2)} %)`,{"font-size":13});
+    txt(s,630,y+56,`противоречит ${fmt(t.contradict)} · не определяет ответ ${fmt(t.undecidable)} (${fmt(t.undecidable/101.12,2)} %)`,{"font-size":13,"text-anchor":"middle"}); });
+})();
+
+/* --- переходы E→R --- */
+(function(){
+  const s=document.getElementById("sankey");
+  const C={agree:"#9fd09a",contradict:"#e58b84",undecidable:"#f2b46d"}; const NM={agree:"совпадает",contradict:"противоречит",undecidable:"не определяет ответ"};
+  const flows=[["agree","agree",9554],["agree","undecidable",398],["contradict","contradict",26],["contradict","undecidable",96],["undecidable","undecidable",38]];
+  // разрыв шкалы: поток 9 554 рисуется условной полосой 60 px, остальные — 0,25 px на задачу
+  const fw=(a,b,v)=>(a==="agree"&&b==="agree")?60:v*0.25;
+  function blocks(side){ const order=["agree","contradict","undecidable"]; let y=20; const pos={};
+    order.forEach(k=>{ const fl=flows.filter(f=>(side==="L"?f[0]:f[1])===k); const h=fl.reduce((s2,f)=>s2+fw(...f),0); const tot=fl.reduce((s2,f)=>s2+f[2],0);
+      pos[k]={y,h,used:0}; const x=side==="L"?200:680; el("rect",{x,y,width:18,height:Math.max(h,3),fill:C[k]},s);
+      txt(s,side==="L"?x-8:x+26,y+h/2+5,`${NM[k]} ${fmt(tot)}`,{"text-anchor":side==="L"?"end":"start","font-size":13}); y+=h+34; }); return pos; }
+  const pl=blocks("L"), pr=blocks("R");
+  flows.forEach(([a,b,v])=>{ const w=fw(a,b,v), A=pl[a], B=pr[b]; const y1=A.y+A.used, y2=B.y+B.used; A.used+=w; B.used+=w;
+    el("path",{d:`M218,${y1} C450,${y1} 450,${y2} 680,${y2} L680,${y2+w} C450,${y2+w} 450,${y1+w} 218,${y1+w} Z`,fill:C[b],opacity:.45},s);
+    if(a!==b) txt(s,450,(y1+y2+w)/2+5,fmt(v),{"text-anchor":"middle","font-size":13,"font-weight":700}); });
+  txt(s,209,352,"E",{"text-anchor":"middle","font-weight":700}); txt(s,689,352,"R",{"text-anchor":"middle","font-weight":700});
+  txt(s,450,352,"Поток 9 554 «совпадает → совпадает» сжат (разрыв шкалы), остальные в масштабе",{"text-anchor":"middle","font-size":12,fill:"#5b6370"});
+})();
+
+/* --- таблица 2 --- */
+(function(){
+  const s=document.getElementById("t2");
+  const rows=[["корреляция",1422,261,0],["explaining away",158,22,0],["NIE",790,47,8],["NDE",316,16,5],["ATE",1422,71,0],["ETT",1264,59,4],["маргинальная вероятность",1580,56,9],["набор для поправки",1580,0,0],["смещение коллайдера",158,0,0],["детерм. контрфакт",1422,0,0]];
+  rows.forEach(([nm,n,u,c],i)=>{ const y=8+i*31; txt(s,0,y+17,nm,{"font-size":13}); const w=u/n*100*25; el("rect",{x:210,y,width:Math.max(w,1),height:22,fill:"#f2b46d",rx:3},s);
+    txt(s,216+w,y+16,`${fmt(u/n*100,1)} % (${fmt(u)} из ${fmt(n)})${c?" · противоречий "+c:""}`,{"font-size":12}); });
+})();
+
+/* --- таблица 3 --- */
+(function(){
+  const s=document.getElementById("t3"); const rows=[["две сети на одном графе — оба ответа (сертификат)",420,"#f2b46d"],["второй ответ только на пороге в углу",32,"#cfc3e6"],["весь отрезок даёт один ответ",41,"#9fd09a"]];
+  let x=10; rows.forEach(([nm,v,c])=>{ const w=v/493*420; el("rect",{x,y:20,width:w,height:46,fill:c},s); x+=w; });
+  rows.forEach(([nm,v,c],i)=>{ el("rect",{x:10,y:90+i*30,width:16,height:16,fill:c},s); txt(s,34,103+i*30,`${fmt(v)} — ${nm}`,{"font-size":13}); });
+  txt(s,10,14,"493 задачи полосы округления",{"font-size":12,fill:"#5b6370"});
+})();
+
+/* --- таблица 5 --- */
+(function(){
+  const s=document.getElementById("t5"); const M=[["Qwen3-32B",85.6,84.9,86.3,71.6,67.6,75.3],["Claude Haiku 5.5",59.3,58.3,60.3,55.5,51.2,59.6],["GPT-4o-mini",61.9,60.9,62.8,54.1,49.9,58.3]];
+  const sx=v=>130+(v-45)/(90-45)*290;
+  [50,60,70,80,90].forEach(v=>{ el("line",{x1:sx(v),y1:10,x2:sx(v),y2:190,stroke:"#eee"},s); txt(s,sx(v),208,String(v),{"text-anchor":"middle","font-size":12,fill:"#5b6370"}); });
+  M.forEach(([nm,a,al,ah,u,ul,uh],i)=>{ const y=35+i*60; txt(s,0,y+5,nm,{"font-size":13});
+    el("line",{x1:sx(al),y1:y-8,x2:sx(ah),y2:y-8,stroke:"#3f8a3a","stroke-width":3},s); el("circle",{cx:sx(a),cy:y-8,r:6,fill:"#3f8a3a"},s);
+    el("line",{x1:sx(ul),y1:y+10,x2:sx(uh),y2:y+10,stroke:"#c46a12","stroke-width":3},s); el("circle",{cx:sx(u),cy:y+10,r:6,fill:"#c46a12"},s);
+    txt(s,sx(a)+10,y-3,fmt(a,1),{"font-size":11}); txt(s,sx(u)-10,y+26,fmt(u,1),{"font-size":11,"text-anchor":"end"}); });
+})();
+
+/* --- треугольник целостности --- */
+(function(){
+  const s=document.getElementById("triangle");
+  const P={M:[150,300,"Метаданные генератора","SCM, reasoning, граф","#dbe8f7"],T:[450,60,"Текст промпта","что видит модель","#fbead6"],L:[750,300,"Метка","да / нет","#e3f1e1"]};
+  const E=[["M","T","M ↔ T: 81 и 482 (127)"],["T","L","T → L: 26 противоречий; 459–532"],["M","L","M → L: ETT 158 верны; #15 — маргиналы"]];
+  E.forEach(([a,b,t])=>{ const [x1,y1]=P[a],[x2,y2]=P[b]; el("line",{x1,y1,x2,y2,stroke:"#8a93a0","stroke-width":3,"stroke-dasharray":"6 5"},s); txt(s,(x1+x2)/2+(a==="M"&&b==="L"?0:(a==="M"?-20:20)),(y1+y2)/2+(a==="M"&&b==="L"?30:-10),t,{"text-anchor":a==="M"&&b==="T"?"end":a==="T"?"start":"middle","font-size":14,"font-weight":600}); });
+  for(const k in P){ const [x,y,nm,sub,c]=P[k]; el("rect",{x:x-115,y:y-38,width:230,height:76,rx:12,fill:c,stroke:"#2f6db5","stroke-width":2},s); txt(s,x,y-6,nm,{"text-anchor":"middle","font-weight":700,"font-size":16}); txt(s,x,y+18,sub,{"text-anchor":"middle","font-size":13,fill:"#5b6370"}); }
+  el("path",{d:"M70,338 q-30,34 20,34 h80 q50,0 20,-34",fill:"none",stroke:"#8a93a0","stroke-width":2.5,"stroke-dasharray":"6 5"},s); txt(s,250,368,"M ↔ M: опечатки и цепочки в reasoning",{"font-size":13,"font-weight":600});
+})();
+
+
+/* --- 20 вопросов --- */
+(function(){
+  const info=document.getElementById("qaInfo"); const cols=["#2f6db5","#3f8a3a","#6b4fa3"]; let x=10;
+  QA.forEach((g,i)=>{ const w=g.items.length/QA.reduce((s,q)=>s+q.items.length,0)*880; el("rect",{x,y:20,width:w-4,height:50,rx:8,fill:cols[i]},info); txt(info,x+12,51,`${g.group.replace("Программная и алгоритмическая реализация","Реализация")}: ${g.items.length}`,{fill:"#fff","font-weight":700,"font-size":16});
+    g.items.forEach((it,j)=>{ el("circle",{cx:x+14+j*(w-28)/Math.max(1,g.items.length-1),cy:95,r:9,fill:cols[i],opacity:.25+.75*(j+1)/g.items.length},info); }); x+=w; });
+  txt(info,890,116,"кружки — вопросы по порядку, от простых к сложным",{"text-anchor":"end","font-size":12,fill:"#5b6370"});
+  const f=document.getElementById("qaFilter"), list=document.getElementById("qaList"), q=document.getElementById("qaSearch"); let cur="all";
+  const md=s=>s.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>").replace(/\n- /g,"<br>• ").replace(/\n\n/g,"<br><br>");
+  function render(){ const s=q.value.trim().toLowerCase(); let h="";
+    QA.forEach((g,i)=>{ if(cur!=="all"&&cur!=i) return; g.items.forEach(it=>{ if(s&&!(it.q+it.a).toLowerCase().includes(s)) return;
+      h+=`<details><summary><span class="chip" style="background:${cols[i]};color:#fff">${it.n}</span> ${md(it.q)}</summary><div>${md(it.a)}${SIMPLE_QA[it.n]?`<p class="simple">${SIMPLE_QA[it.n]}</p>`:""}</div></details>`; }); });
+    list.innerHTML=h||"<p>Ничего не найдено.</p>"; f.querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.k==String(cur))); }
+  [["all","все"]].concat(QA.map((g,i)=>[i,g.group])).forEach(([k,n])=>{ const b=document.createElement("button"); b.dataset.k=k; b.textContent=n; b.onclick=()=>{cur=k;render();}; f.appendChild(b); });
+  q.oninput=render; render();
+})();
+
+/* --- применения --- */
+const APPS=[
+ ["Проверка поля explanation","статья","Прежде чем брать поле explanation как эталонную цепочку рассуждений, проверить его: в 4 367 из 9 846 задач, где решатель на предварительной проверке согласился с меткой, у цепочки флаг несогласованности (§6). Точность на решаемом подмножестве рядом с общей статья тоже рекомендует — это слайд 9."],
+ ["Тест на воздержание с формальным свидетелем","научн.","Третий ответ «по тексту не определить» и 420 сертифицированных задач, где правильность отказа доказана двумя сетями. AbstentionBench (NeurIPS 2025) проверяет отказы LLM-судьёй; формального свидетеля там нет."],
+ ["Тест на недостающую посылку","научн.","158 задач ETT: метки верны, а P(V1 | X=1) в тексте нет. Замечает ли модель пропуск или выдумывает величину?"],
+ ["★ Ручка точности","научн. + технич.","Для каждой задачи — минимальное число знаков, при котором ответ определён; затем кривая точности модели при 0–3 знаках. Готового исследования с изолированной переменной «число знаков» не нашли."],
+ ["Целостность как CI генератора","технич.","Проверять ограничения трёх представлений записи регрессионными тестами при каждом выпуске CLadder и форков. Data contracts известны в индустрии; смысловые ограничения с точным решателем для генераторов бенчмарков не нашли."],
+ ["★ Дефекты-отпечатки","научн.","81 уравнение и 482 фразы — маркеры родства наборов: искать их в CaLM и переводах. Родословную наборов восстанавливают по документации («Tracing the Roots», 2026); работ, где её ищут по унаследованным дефектам, мы не нашли."],
+ ["Проба скрытых соглашений модели","научн.","Где текст ничего не решает, ответ модели показывает её правило: буквально, середина или предубеждение. Qwen3-32B выбирает буквальный ответ в 91,3 % (табл. 5)."],
+ ["Задание «построй свидетеля»","научн.","Модель получает указанные числа и строит сеть с противоположным ответом; точный решатель проверяет. Такое задание проверяет понимание, а не угадывание."],
+ ["Ответ с сертификатом в CauGRAG","CauGRAG","Причинный KG-RAG возвращает ответ вместе с доказательством (точка или пара свидетелей); проверяется доказательство, а не совпадение с меткой. Связано с метрикой выполнимости вывода CaLM-KGRAG."],
+ ["Квест недостающей вероятности","CauGRAG","В задачах ETT P(V1 | X=1) можно достать из графа знаний. Сколько обращений нужно, чтобы ответ стал определён, — прямая мера того, что граф даёт сверх текста."]
+];
+const APPS_SIMPLE=["Не брать готовое объяснение набора за образец, пока его не проверили: почти в половине задач, где метка совпала с расчётом, цепочка рассуждений в объяснении не сходится.", "Учить модель говорить «по условию не определить» и проверять это строго, а не на глаз.", "Заметит ли модель, что в задаче не хватает одного числа, или выдумает его?", "Сколько знаков после запятой нужно напечатать, чтобы ответ стал однозначным, и отвечает ли модель лучше, когда знаков больше.", "Автоматически проверять генератор перед каждым выпуском, как программисты проверяют код тестами.", "Ошибки шаблона — как родимые пятна: по ним видно, кто у кого взял задачи.", "Где условие молчит, ответ модели выдаёт её привычку: читать буквально или гадать.", "Дать модели задание: придумай пример с противоположным ответом. Справилась — значит, понимает задачу.", "Пусть система отвечает вместе с доказательством, а мы проверяем доказательство.", "Пусть система сама найдёт недостающее число в графе знаний. По числу шагов видно, что граф даёт сверх текста."];
+document.getElementById("apps").innerHTML=APPS.map((a,i)=>`<div class="card"><h4>${i+1}. ${a[0]} <span class="chip c-def">${a[1]}</span></h4><p>${a[2]}</p><p class="simple">${APPS_SIMPLE[i]}</p></div>`).join("")+`<div class="card" style="background:#f6f8fb"><h4>Уже работает</h4><p>Пулы заданий CauGRAG (E0, E1-a) строятся по статусам точного решателя; задачи с A-POS и diamondcut в них помечены.</p></div>`;
+
+/* --- глоссарий --- */
+const GL=[
+ ["Шум эталона (label noise)", "Доля эталонных меток, которые неверны или не следуют из условия. В наборах, размеченных людьми, — в среднем не меньше 3,3 % [4]. У CLadder шум — это в основном не ошибки, а 459–532 задачи, где текст не определяет ответ; устойчивых противоречий всего 26. Из-за такого шума даже решатель, который считает буквально по тексту, получает в среднем 98,61 %."],
+ ["diamondcut", "Один из 10 графов CLadder: V1 → V3, V1 → X, X → Y, V3 → Y — «срезанный ромб», где X и V3 имеют общую причину V1. 948 задач. На нём 81 контрфактическая задача, где текст и поле reasoning задают противоположные уравнения для X (одна форма генератора, 11 историй). В CauGRAG по нему стоит отдельный флаг."],
+ ["ETT на confounding", "Effect of the Treatment on the Treated — эффект воздействия на тех, кто его получил. На графе confounding (V1 → X, V1 → Y, X → Y) формуле нужны веса P(V1 | X = 1), а промпт даёт только P(V1). Все 158 меток верны, но в 29 задачах (30 с округлением) ответ из текста не выводится: частные эффекты разных знаков. Пример — задача 20875."],
+ ["Пересчёт меток (re-computation)", "Ответ заново вычисляют из условий задачи, не глядя в эталон, и только потом сравнивают с ним. Отличается от переразметки людьми или LLM: результат воспроизводим побайтно. Возможен там, где ответ формально вычисляется из условия, — как в синтетических наборах."],
+ ["Решатель (solver)", "Программа, которая заново решает задачу по её тексту и не смотрит в эталон. Она читает граф, указанные вероятности и вопрос, выбирает формулу, считает в точных дробях с учётом округления по всей формуле и выдаёт «да», «нет» или «текст не определяет ответ» с причиной. Есть два варианта: решатель аудита (чтение R) выносит вердикт, а буквальный решатель считает указанные числа точными и угадывает там, где ответа нет; его ожидаемая точность 98,61 %."],
+ ["Исполняемые верификаторы", "Программы, которые проверяют ответ или запись автоматически. Наш решатель — исполняемый верификатор эталона. Такие же верификаторы выдают награду при обучении с проверяемыми наградами; если эталон не следует из текста, неверной становится и награда (это общий контекст, в статье не измерялось)."],
+ ["Интервальная арифметика", "Вычисления с отрезками вместо чисел: каждое число заменяется отрезком возможных значений. Наивная интервальная арифметика завышает диапазон, если одна переменная входит в формулу несколько раз. Для формул CLadder точный диапазон даёт перебор вершин бруса округления: это следует из монотонности по каждой переменной."],
+ ["Полная кредальная семантика меток", "Кредальное множество — все распределения, совместимые с данными. «Полная» семантика задаёт метку как множество ответов по всем таким распределениям или как меру на нём. В споре 24.10 её отложили как избыточную: интервальная арифметика по всей формуле уже это делает для бруса округления, а проверка одной сетью — шаг к согласованным распределениям. «Доля бруса» как оценка — ловушка: результат зависит от выбранной меры."],
+ ["Метки ETT против SCM", "Сверка меток ETT с моделью генератора (SCM — структурная причинная модель). Для 158 задач подобраны модели из метаданных версии 1, у которых пять параметров промпта округляются к указанным значениям. Во всех 158 метка равна истинному ETT. Значит, метки верны, а дефект — в тексте и в цепочке вычислений поля reasoning."],
+ ["Свидетель (witness)", "Доказательство того, что текст не определяет ответ: два совместимых с текстом набора значений с противоположными ответами. Самый сильный вид — две сети на одном графе."],
+ ["Решаемое подмножество", "Задачи, ответ которых определён текстом в прочтении R. Опубликовано в артефакте, чтобы считать точность и на нём."],
+ ["Статусы идентификации", "Точка (значение определено), зависит от допущений (например, однородность эффекта для отношения Вальда), не определено (с причиной). Считаются для объявленного режима наблюдения и отделены от вердиктов «да/нет»."],
+ ["A-POS", "Допущение позитивности, объявленное в режиме экспериментов CauGRAG: все страты имеют ненулевую вероятность. Значения со статусом «точка», которые держатся только на нём, помечаются флагом."]
+];
+const GL_SIMPLE=["Ответы в ключе задачника, которые неверны или не следуют из условия. Чем их больше, тем меньше точность говорит о самой модели.", "Одна из десяти схем: у X и V3 общий «родитель» V1. На ней 81 задача, где текст и служебная запись по-разному описывают, как устроен X.", "В задаче нет одной строчки: кто именно получал воздействие. Если ответ ясен и без неё — хорошо. Если нет, задача нерешаема по тексту.", "Решить каждую задачу заново, не подглядывая в ответ, и только потом сравнить с ключом.", "Программа, которая решает задачу сама, по условию, и только потом сравнивает ответ с ключом. Иногда она отвечает: «по условию не решить».", "Программа-контролёр, которая проверяет ответ сама, без человека.", "Считать не с одним числом, а с вилкой «от и до». В ответе тоже получается вилка.", "Хранить не один ответ, а все ответы, возможные при честном прочтении условия. Мы это отложили: хватило вилки и проверки одной сетью.", "Мы восстановили «черновик» генератора и проверили: по нему ответы в ключе верны. Значит, ошибка в тексте, а не в ключе.", "Два примера, оба честно подходят под условие, а ответы у них разные. Раз такие примеры есть, из условия ответ не следует.", "Задачи, где ответ точно следует из текста. Оценка модели на них честнее.", "Можно ли вообще вычислить число: да, только с допущением или нет. Это отдельный вопрос от того, ясен ли ответ «да/нет».", "Допущение «каждая группа хоть иногда встречается». Ответы, которые держатся только на нём, помечаются флагом."];
+GL.forEach((g,i)=>g.push(GL_SIMPLE[i]));
+GL.push(...[["Δ (дельта)", "В отчёте Δ — значение формулы корреляции в задаче 548: <i>P</i>(<i>Y</i>=1 | <i>X</i>=1) − <i>P</i>(<i>Y</i>=1 | <i>X</i>=0). Ответ «да», если Δ &lt; 0. Идея общая: ответ любого числового вопроса CLadder — знак <i>f</i> − <i>t</i>. Для разностей (корреляция, ATE, ETT, NDE, NIE) <i>t</i> = 0, для вероятностей (маргинальная) <i>t</i> = 1/2.", "«Насколько одно больше другого». Плюс — больше, минус — меньше. Ответ на вопрос зависит только от знака."], ["Отношение Вальда (Wald ratio)", "Формула эффекта X на Y через инструментальную переменную Z: Z влияет на X, а на Y действует только через X. ATE = (<i>P</i>(<i>Y</i>=1 | <i>Z</i>=1) − <i>P</i>(<i>Y</i>=1 | <i>Z</i>=0)) / (<i>P</i>(<i>X</i>=1 | <i>Z</i>=1) − <i>P</i>(<i>X</i>=1 | <i>Z</i>=0)). Даёт ATE при допущении однородности эффекта, поэтому её статус идентификации — «зависит от допущений». Из-за деления формула чувствительна к округлению, как и формула корреляции. В CLadder — граф IV.", "Хотим узнать, помогает ли лекарство, но не можем дать его насильно. Зато знаем, что бесплатная раздача заставляет людей чаще его пить. Делим «насколько раздача изменила выздоровление» на «насколько раздача изменила приём лекарства» и получаем эффект самого лекарства."], ["Интервалы Уилсона (Wilson score interval)", "95-процентный доверительный интервал для доли, например точности модели. Границы — решения уравнения |<i>p̂</i> − <i>p</i>| = <i>z</i>·√(<i>p</i>(1 − <i>p</i>)/<i>n</i>) при <i>z</i> = 1,96. В отличие от простого <i>p̂</i> ± 1,96·√(<i>p̂</i>(1 − <i>p̂</i>)/<i>n</i>), не выходит за [0; 1] и верно ведёт себя у долей около 0 и 1 и при малом <i>n</i>. В статье — для точности трёх моделей (табл. 5).", "Модель ответила верно на 90 вопросов из 100. Настоящая точность может быть и 85 %, и 95 %. Интервал Уилсона говорит, в каких пределах она почти наверняка лежит, и не уходит за 0 и 100 %."], ["Explaining away (объяснение другой причиной)", "У исхода две причины (коллайдер X → V3 ← Y). Если исход наблюдается и одна причина подтвердилась, вторая становится менее вероятной, хотя сами причины независимы. В CLadder это числовой вопрос ступени 1 на графе <code>collision</code>. 168 таких задач (вариант aggregate) вошли в CaLM [9]; в v1.5 их 158, и только 22 из задач CaLM есть в v1.5.", "Трава мокрая. Узнали, что ночью шёл дождь, — и уже меньше верим, что включали поливалку. Одна причина «объяснила» мокрую траву, и вторая стала не нужна."], ["Детерминированные контрфакты", "Контрфактические вопросы (ступень 3), где переменные связаны не вероятностями, а уравнениями: «X — противоположность V1», «Y равен 1, если X или V2». Ответ на вопрос «если бы X был 1, был бы Y равен 1?» получается подстановкой в уравнения, без чисел. Все такие задачи решаемы и совпадают с метками. На графе <code>diamondcut</code> у 81 из них текст и поле reasoning задают противоположные уравнения для X. Ответ от этого не меняется: уравнение описывает X, над которым делается вмешательство, и все 81 метка воспроизводятся (статья, §5.3).", "Мир, где всё работает как выключатели: «лампа горит, если включён хотя бы один выключатель». Вопрос «а если бы я выключил первый?» решается в уме, без процентов."], ["Выбор набора для поправки (adjustment set)", "Вопрос: достаточно ли учесть переменную V, то есть сравнивать внутри групп V, чтобы оценить эффект X на Y? Ответ даёт критерий back-door: набор не содержит потомков X и блокирует все «чёрные ходы» X ← … → Y. Решается по графу, без чисел (в решателе — d-разделение через networkx). Все задачи решаемы. В 474 задачах с объявленной ненаблюдаемой переменной бенчмарк иногда разрешает поправку по ней. Это отмечено в анализе идентификации и в вердикты не входит.", "Чтобы честно сравнить лечившихся и не лечившихся, сравнивают похожих людей, например одного возраста. Вопрос в том, по какому признаку группировать, чтобы сравнение стало честным. Ответ виден по схеме стрелок."], ["Смещение коллайдера (collider bias)", "Если отобрать данные по общему следствию двух причин (коллайдеру), между причинами появляется связь, которой в жизни нет. Вопрос CLadder: связаны ли X и Y среди тех, у кого коллайдер принял определённое значение? Решается по графу. Все задачи решаемы и совпадают с метками.", "Среди студентов престижного вуза умные кажутся менее спортивными: поступали либо за ум, либо за спорт. В жизни такой связи нет, её создал отбор."], ["Заявленный инвариант CLadder", "Утверждение авторов CLadder: тройка «вопрос — граф — данные» однозначно определяет ответ, а эстиманд задаёт, какие вероятности должен содержать промпт [3, §3.1]. Инвариант — свойство, которое должно выполняться для каждой записи. Статья проверила его на всех 10 112 задачах: текст не определяет ответ в 459–532 из них. Ещё в 26 метка противоречит тексту.", "Обещание задачника: «всё нужное для ответа есть в условии». Мы проверили это обещание на каждой задаче."]]);
+GL.unshift(...[["Эстиманд", "Величина, которую просит найти вопрос, записанная формулой от вероятностей: маргинальная вероятность, корреляция, ATE, ETT, NDE, NIE. Ответ «да/нет» — это сравнение значения эстиманда с порогом: 1/2 для вероятностей, 0 для разностей. Слово от латинского <i>aestimandum</i> — «то, что нужно оценить». В CLadder 44 пары «тип вопроса — граф» дают 14 разных формул.", "Перевод вопроса с человеческого языка на язык формул. Слова вопроса подсказывают тип: «когда наблюдаем» — просто смотрим, это корреляция; «если заставить» — вмешательство; «если бы было иначе» — контрфакт. Тип вместе со схемой стрелок выбирает одну из 14 формул. «Помогает ли лекарство?» превращается в «больше ли нуля разность двух вероятностей?», а «меньше ли шанс мокрой земли в сезон дождей?» — в «меньше ли нуля Δ?»."], ["Маргинальная вероятность", "Вероятность одного события самого по себе, без условий на другие переменные: <i>P</i>(<i>X</i>=1) = 0,48 — «сезон дождей вообще». Для сравнения: совместная <i>P</i>(<i>X</i>=1, <i>Y</i>=1) — два события сразу, условная <i>P</i>(<i>Y</i>=1 | <i>X</i>=1) — одно при условии другого. Название идёт от таблиц: суммы совместных вероятностей пишут на полях (margins). В CLadder это ещё и тип вопроса (1 580 задач): «вероятнее ли Y=1, чем Y=0, в целом?», порог 1/2. Пример — задача 4218: 0,72·0,53 + 0,28·0,40 = 0,4936 &lt; 0,5, а метка «да».", "Как часто что-то бывает вообще, не глядя на остальное. «Сезон дождей бывает в 48 % случаев» — маргинальная вероятность. «Земля мокрая, когда идёт дождь» — уже условная."], ["Брус округления (rounding box)", "Так он называется и в статье, и в глоссарии проекта; брус — многомерный отрезок, гиперпрямоугольник. Все наборы вероятностей, совместимые с округлёнными числами текста. Каждая указанная вероятность <i>p̂</i> заменяется отрезком [<i>p̂</i> − 0,005; <i>p̂</i> + 0,005], а брус округления — все их сочетания (декартово произведение). Для <i>k</i> чисел это <i>k</i>-мерный прямоугольный параллелепипед с 2<sup><i>k</i></sup> вершинами. В задаче 548 три числа: брус округления — кубик со стороной 0,01 и 8 углами, а формула внутри него меняется от −0,0506 до +0,0090.", "В тексте «48 %», а на деле могло быть от 47,5 до 48,5. Для трёх таких чисел все варианты вместе — маленький кубик. Решатель проверяет его углы: если везде один ответ, задача решаема по тексту."]]);
+document.getElementById("gloss").innerHTML=GL.map(([t,d,s])=>`<details><summary>${t}</summary><div><p>${d}</p><p class="simple">${s}</p></div></details>`).join("");
+
+/* --- подсветка оглавления --- */
+(function(){ const links=[...document.querySelectorAll("nav.toc a")]; const obs=new IntersectionObserver(es=>es.forEach(e=>{ if(e.isIntersecting){ links.forEach(a=>a.classList.toggle("on",a.getAttribute("href")==="#"+e.target.id)); } }),{rootMargin:"-40% 0px -55% 0px"}); document.querySelectorAll("main section").forEach(s=>obs.observe(s)); })();
+</script>
+</body>
+</html>
